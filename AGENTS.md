@@ -20,3 +20,13 @@ SEO and fast initial rendering are top priorities for all public pages. Treat th
 - Do not assume that an SSG/ISR/SSR label means the important content is in the HTML. After changes to public pages, inspect the production HTML, not just the React Server Components payload, and verify that meaningful content is visible before JavaScript runs.
 - Make indexing of pagination, search, and filter URLs intentional. Provide crawlable pagination links and an appropriate canonical/robots strategy when those routes are implemented.
 - If an implementation trades SEO or first-render speed for interactivity or convenience, explain the impact and agree on the tradeoff with the user before proceeding.
+
+## Sanity integration
+
+- Studio and content schemas are maintained in the separate [CMS repository](https://gitlab.infra.ls.dev/evo/frontend/landings/cms).
+  This website keeps its own queries, rendering, schema snapshot and generated types.
+- Follow [Sanity TypeGen](README.md#sanity-typegen) after changing queries or updating
+  `src/sanity/schema.json`; run `npm run typegen` from the website root.
+  The command uses `src/sanity/sanity.cli.ts`.
+- The [webhook contract](docs/sanity-webhook.md) is tested in this repository.
+  Keep its filter and projection synchronized with the [CMS copy](https://gitlab.infra.ls.dev/evo/frontend/landings/cms/-/blob/main/docs/ls3-webhook.md).

@@ -2,7 +2,6 @@
 
 import { cn } from "@/lib/utils";
 import type { PointerEvent, ReactNode } from "react";
-
 import styles from "../../styles/main-button.module.css";
 
 type ButtonProps = {

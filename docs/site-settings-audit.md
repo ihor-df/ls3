@@ -1,9 +1,11 @@
 # Работы по настройкам сайта: сравнение с prev version
 
 Дата: 20 октября 2026.
+Состояние функциональности зафиксировано на дату аудита. Пути репозиториев,
+ссылки на документацию CMS и описание webhook актуализированы 7 декабря 2026.
 
 Референс: `/Users/df/Documents/Gitlab/linken-sphere/landing`.
-Текущий проект: `/Users/df/Documents/Github/ls3/landing`, настройки CMS — `/Users/df/Documents/Github/ls3/cms`.
+Текущий проект: `/Users/df/Documents/Github/ls3`, настройки CMS — `/Users/df/Documents/Gitlab/cms`.
 
 Сравнение выполнено по исходникам и документации двух локальных проектов. Настройки в Vercel, Sanity Manage, GTM, Cookiebot, Crisp и кабинетах поисковых систем не проверялись. Отсутствие интеграции в коде отделено от необходимости проверить её внешнюю конфигурацию.
 
@@ -19,7 +21,7 @@
 
 Сейчас `PRODUCTION_DOMAIN` равен `ls3x.vercel.app`, `appDomain()` возвращает эту константу, `hostName()` читает `APP_DOMAIN`, а `isProductionDomain()` — `NEXT_PUBLIC_APP_DOMAIN`. В локальном env текущего landing присутствует `NEXT_PUBLIC_APP_DOMAIN`, но нет `APP_DOMAIN`. Это позволяет получить разные решения об индексации и домене абсолютных ссылок.
 
-Файлы: `landing/src/lib/constants.ts`, `landing/src/lib/utils.ts`, `landing/src/app/[locale]/layout.tsx`.
+Файлы: `src/lib/constants.ts`, `src/lib/utils.ts`, `src/app/[locale]/layout.tsx`.
 
 Готово, когда: production выдаёт согласованные ссылки на основной домен, preview не определяется как production, временный домен не попадает в production metadata.
 
@@ -32,7 +34,7 @@
 
 Общий `noindex` для непроизводственного домена уже есть в layout. Его нужно привести к единой конфигурации, а не реализовывать заново. Для `version-history` и `publications` с query-параметрами уже установлен `X-Robots-Tag: noindex, follow`.
 
-Файлы: `landing/src/lib/constants.ts`, `landing/src/app/[locale]/layout.tsx`, `landing/src/proxy.ts`, `cms/schemaTypes/objects/seoType.ts`.
+Файлы: `src/lib/constants.ts`, `src/app/[locale]/layout.tsx`, `src/proxy.ts`, [schemaTypes/objects/seoType.ts в CMS](https://gitlab.infra.ls.dev/evo/frontend/landings/cms/-/blob/main/schemaTypes/objects/seoType.ts).
 
 Готово, когда: preview закрыт от индексации независимо от CMS; скрытая production-страница получает согласованное правило `noindex, follow`.
 
@@ -119,7 +121,7 @@
 - [ ] Добавить глобальное OG-изображение в `Site Settings`, если им нужно управлять из CMS, и подключить его как fallback.
 - [ ] Проверить итоговые title, description, image и URL в Open Graph/Twitter на уже готовых страницах.
 
-Сейчас fallback указывает на `https://ls.app/images/thumbnail-for-sharing.webp`, но такого файла в новом `landing/public` нет; есть `images/og-image.webp`. При полном переключении сайта старый asset может исчезнуть. В `Site Settings` определены только title и description; изображения отдельных страниц уже поддерживаются через `seo.ogImage`.
+Сейчас fallback указывает на `https://ls.app/images/thumbnail-for-sharing.webp`, но такого файла в новом `public` нет; есть `images/og-image.webp`. При полном переключении сайта старый asset может исчезнуть. В `Site Settings` определены только title и description; изображения отдельных страниц уже поддерживаются через `seo.ogImage`.
 
 ### 12. Перенести служебные файлы бренда и подтверждения домена
 
@@ -140,13 +142,16 @@
 
 ### 14. Проверить production-настройки Sanity и webhook
 
+Настройки со стороны CMS описаны в [LS3 webhook configuration](https://gitlab.infra.ls.dev/evo/frontend/landings/cms/-/blob/main/docs/ls3-webhook.md).
+Контракт обработчика и правила кэша остаются в [документации сайта](sanity-webhook.md).
+
 - [ ] Сверить project/dataset для frontend и Studio в каждом окружении.
 - [ ] Проверить нужные CORS origins в Sanity; наличие и корректность настроек нельзя определить по локальным исходникам.
 - [ ] Проверить production-secret и активный подписанный webhook; обновить endpoint при переключении домена.
 - [ ] Проверить обновление общих SEO-настроек без повторного деплоя; добавить инвалидирование sitemap, если он использует отдельный кэш.
-- [ ] Обновить инструкцию webhook: сейчас в ней сказано об обновлении default social image через Site Settings, хотя соответствующего поля и чтения из Site Settings в коде нет.
+- [x] Уточнить инструкцию webhook: Site Settings обновляет общие title и description; управление default social image в этой модели не реализовано (документация исправлена 7 декабря 2026).
 
-Обработчик, проверка подписи и инвалидирование тегов уже реализованы. Это проверка внешней конфигурации и дополнение будущего sitemap, не перенос Strapi-кэша. В `landing/docs/sanity-webhook.md` endpoint пока указан на `ls3x.vercel.app`; `sanityFetch` использует `revalidate: false`, поэтому важно подтвердить доставку webhook.
+Обработчик, проверка подписи и инвалидирование тегов уже реализованы. Это проверка внешней конфигурации и дополнение будущего sitemap, не перенос Strapi-кэша. В `docs/sanity-webhook.md` endpoint пока указан на `ls3x.vercel.app`; `sanityFetch` использует `revalidate: false`, поэтому важно подтвердить доставку webhook.
 
 ### 15. Установить рабочие лимиты пагинации
 
@@ -154,7 +159,7 @@
 - [ ] Для блога и партнёров текущий README уже указывает целевое значение 12; для публикаций определить нужный лимит отдельно.
 - [ ] После смены значений согласовать карты языковой навигации, sitemap и существующие URL пагинации.
 
-Это параметры сайта, а не задача по наполнению контента. Файл: `landing/src/lib/constants.ts`.
+Это параметры сайта, а не задача по наполнению контента. Файл: `src/lib/constants.ts`.
 
 ## P2 — дополнительные возможности референса
 

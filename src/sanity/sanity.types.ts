@@ -637,7 +637,7 @@ export type AllSanitySchemaTypes =
   | SanityImageAsset
   | Geopoint;
 
-// Source: ../landing/src/app/[locale]/api.ts
+// Source: ../app/[locale]/api.ts
 // Variable: SITE_SETTINGS_QUERY
 // Query: *[    _type == "siteSettings" && _id == "siteSettings"][0]{      "title": coalesce(        title[language == $locale && value match "*"][0].value,        title[language == "en" && value match "*"][0].value      ),      "description": coalesce(        description[language == $locale && value match "*"][0].value,        description[language == "en" && value match "*"][0].value      )    }
 export type SITE_SETTINGS_QUERY_RESULT = {
@@ -645,7 +645,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
   description: string | null;
 } | null;
 
-// Source: ../landing/src/app/[locale]/api.ts
+// Source: ../app/[locale]/api.ts
 // Variable: PAGE_QUERY
 // Query: *[    _type == "page" &&      language == $locale &&      slug.current == $slug    ][0] {      mainTitle,      seo {        title,        description,        ogImage,        noIndex      }    }
 export type PAGE_QUERY_RESULT = {
@@ -664,7 +664,7 @@ export type PAGE_QUERY_RESULT = {
   } | null;
 } | null;
 
-// Source: ../landing/src/app/[locale]/blog/api.ts
+// Source: ../app/[locale]/blog/api.ts
 // Variable: ARTICLE_SLUGS_QUERY
 // Query: *[_type == "article" && defined(slug.current)]{    "slug": slug.current,    language  }
 export type ARTICLE_SLUGS_QUERY_RESULT = Array<{
@@ -672,7 +672,7 @@ export type ARTICLE_SLUGS_QUERY_RESULT = Array<{
   language: string | null;
 }>;
 
-// Source: ../landing/src/app/[locale]/blog/api.ts
+// Source: ../app/[locale]/blog/api.ts
 // Variable: ARTICLE_CATEGORIES_QUERY
 // Query: *[_type == "articleCategory" && defined(slug.current)]{    _id,    "title": coalesce(      title[language == $locale && value match "*"][0].value,      title[language == "en" && value match "*"][0].value    ),    "slug": slug.current,    "articleCount": count(*[      _type == "article" &&      language == $locale &&      defined(slug.current) &&      references(^._id)    ])  }[articleCount > 0] | order(title asc)
 export type ARTICLE_CATEGORIES_QUERY_RESULT = Array<{
@@ -682,7 +682,7 @@ export type ARTICLE_CATEGORIES_QUERY_RESULT = Array<{
   articleCount: number;
 }>;
 
-// Source: ../landing/src/app/[locale]/blog/api.ts
+// Source: ../app/[locale]/blog/api.ts
 // Variable: ARTICLE_CATEGORY_QUERY
 // Query: *[_type == "articleCategory" && slug.current == $slug][0]{    _id,    "title": coalesce(      title[language == $locale && value match "*"][0].value,      title[language == "en" && value match "*"][0].value    ),    "slug": slug.current,    seo {        "title": coalesce(          title[language == $locale && value match "*"][0].value,          title[language == "en" && value match "*"][0].value      ),        "description": coalesce(          description[language == $locale && value match "*"][0].value,          description[language == "en" && value match "*"][0].value      ),        ogImage,        noIndex    }  }
 export type ARTICLE_CATEGORY_QUERY_RESULT = {
@@ -703,7 +703,7 @@ export type ARTICLE_CATEGORY_QUERY_RESULT = {
   } | null;
 } | null;
 
-// Source: ../landing/src/app/[locale]/blog/api.ts
+// Source: ../app/[locale]/blog/api.ts
 // Variable: ARTICLES_QUERY
 // Query: *[  _type == "article" &&  language == $locale &&  defined(slug.current) &&  (!defined($search) || title match $search || body[].children[].text match $search) &&  (!defined($categoryId) || references($categoryId))] | order(publishedAt desc, _id asc)[0...12]{      _id,  title,  slug,  publishedAt,  image {    asset->{_id, url},    alt,  },    categories[]->{    _id,    "title": coalesce(      title[language == $locale && value match "*"][0].value,      title[language == "en" && value match "*"][0].value    ),    "slug": slug.current  }  }
 export type ARTICLES_QUERY_RESULT = Array<{
@@ -725,12 +725,12 @@ export type ARTICLES_QUERY_RESULT = Array<{
   }>;
 }>;
 
-// Source: ../landing/src/app/[locale]/blog/api.ts
+// Source: ../app/[locale]/blog/api.ts
 // Variable: ARTICLES_COUNT_QUERY
 // Query: count(*[      _type == "article" &&  language == $locale &&  defined(slug.current) &&  (!defined($search) || title match $search || body[].children[].text match $search) &&  (!defined($categoryId) || references($categoryId))  ])
 export type ARTICLES_COUNT_QUERY_RESULT = number;
 
-// Source: ../landing/src/app/[locale]/blog/api.ts
+// Source: ../app/[locale]/blog/api.ts
 // Variable: ARTICLE_QUERY
 // Query: *[_type == "article" && language == $locale && slug.current == $slug][0]{    _id,    _updatedAt,    title,    slug,    publishedAt,    body,    "tableOfContents": body[_type == "block" && style == "h2"]{      _key,      "title": coalesce(pt::text(@), "")    },    image {      asset->{_id, url},      alt,      hotspot,      crop    },    author->{      _id,      name,      "role": coalesce(        role[language == $locale][0].value,        role[language == "en"][0].value      ),      avatar    },      categories[]->{    _id,    "title": coalesce(      title[language == $locale && value match "*"][0].value,      title[language == "en" && value match "*"][0].value    ),    "slug": slug.current  },    faq[]{      "id":_key,      question,      answer    },    seo {      title,      description,      ogImage,      noIndex    }  }
 export type ARTICLE_QUERY_RESULT = {
@@ -814,7 +814,7 @@ export type ARTICLE_QUERY_RESULT = {
   } | null;
 } | null;
 
-// Source: ../landing/src/app/[locale]/partners/api.ts
+// Source: ../app/[locale]/partners/api.ts
 // Variable: PARTNER_SLUGS_QUERY
 // Query: *[_type == "partner" && defined(slug.current)]{    "slug": slug.current,    language  }
 export type PARTNER_SLUGS_QUERY_RESULT = Array<{
@@ -822,7 +822,7 @@ export type PARTNER_SLUGS_QUERY_RESULT = Array<{
   language: string | null;
 }>;
 
-// Source: ../landing/src/app/[locale]/partners/api.ts
+// Source: ../app/[locale]/partners/api.ts
 // Variable: PARTNER_CATEGORIES_QUERY
 // Query: *[_type == "partnerCategory" && defined(slug.current)]{    _id,    "title": coalesce(      title[language == $locale && value match "*"][0].value,      title[language == "en" && value match "*"][0].value    ),    "slug": slug.current,    "partnerCount": count(*[      _type == "partner" &&      language == $locale &&      defined(slug.current) &&      references(^._id)    ])  }[partnerCount > 0] | order(title asc)
 export type PARTNER_CATEGORIES_QUERY_RESULT = Array<{
@@ -832,7 +832,7 @@ export type PARTNER_CATEGORIES_QUERY_RESULT = Array<{
   partnerCount: number;
 }>;
 
-// Source: ../landing/src/app/[locale]/partners/api.ts
+// Source: ../app/[locale]/partners/api.ts
 // Variable: PARTNER_CATEGORY_QUERY
 // Query: *[_type == "partnerCategory" && slug.current == $slug][0]{    _id,    "title": coalesce(      title[language == $locale && value match "*"][0].value,      title[language == "en" && value match "*"][0].value    ),    "slug": slug.current,    seo {      "title": coalesce(        title[language == $locale && value match "*"][0].value,        title[language == "en" && value match "*"][0].value      ),      "description": coalesce(        description[language == $locale && value match "*"][0].value,        description[language == "en" && value match "*"][0].value      ),      ogImage,      noIndex    }  }
 export type PARTNER_CATEGORY_QUERY_RESULT = {
@@ -853,7 +853,7 @@ export type PARTNER_CATEGORY_QUERY_RESULT = {
   } | null;
 } | null;
 
-// Source: ../landing/src/app/[locale]/partners/api.ts
+// Source: ../app/[locale]/partners/api.ts
 // Variable: PARTNERS_QUERY
 // Query: *[  _type == "partner" &&  language == $locale &&  defined(slug.current) &&  (!defined($search) || title match $search || description match $search || body[].children[].text match $search) &&  (!defined($categoryId) || references($categoryId))] | order(publishedAt desc, _id asc)[0...12]{      _id,  title,  description,  slug,  publishedAt,  logo {    asset->{_id, url},    alt,  },    categories[]->{    _id,    "title": coalesce(      title[language == $locale && value match "*"][0].value,      title[language == "en" && value match "*"][0].value    ),    "slug": slug.current  }  }
 export type PARTNERS_QUERY_RESULT = Array<{
@@ -876,12 +876,12 @@ export type PARTNERS_QUERY_RESULT = Array<{
   }>;
 }>;
 
-// Source: ../landing/src/app/[locale]/partners/api.ts
+// Source: ../app/[locale]/partners/api.ts
 // Variable: PARTNERS_COUNT_QUERY
 // Query: count(*[      _type == "partner" &&  language == $locale &&  defined(slug.current) &&  (!defined($search) || title match $search || description match $search || body[].children[].text match $search) &&  (!defined($categoryId) || references($categoryId))  ])
 export type PARTNERS_COUNT_QUERY_RESULT = number;
 
-// Source: ../landing/src/app/[locale]/partners/api.ts
+// Source: ../app/[locale]/partners/api.ts
 // Variable: PARTNER_QUERY
 // Query: *[_type == "partner" && language == $locale && slug.current == $slug][0]{    _id,    title,    description,    slug,    discountPercent,    discountText,    promoCode,    url,    publishedAt,    body,    "tableOfContents": body[_type == "block" && style == "h2"]{      _key,      "title": coalesce(pt::text(@), "")    },    logo {      asset->{_id, url},      alt,      hotspot,      crop    },      categories[]->{    _id,    "title": coalesce(      title[language == $locale && value match "*"][0].value,      title[language == "en" && value match "*"][0].value    ),    "slug": slug.current  },    seo {      title,      description,      ogImage,      noIndex    }  }
 export type PARTNER_QUERY_RESULT = {
@@ -952,7 +952,7 @@ export type PARTNER_QUERY_RESULT = {
   } | null;
 } | null;
 
-// Source: ../landing/src/app/[locale]/publications/api.ts
+// Source: ../app/[locale]/publications/api.ts
 // Variable: PUBLICATIONS_QUERY
 // Query: *[_type == "publication" && language == $locale && defined(slug.current)]    | order(publishedAt desc, _id asc)[0...12]{        _id,  title,  slug,  publishedAt,  url,  cover {   asset->{_id, url},   alt,   hotspot,   crop  },    }
 export type PUBLICATIONS_QUERY_RESULT = Array<{
@@ -972,7 +972,7 @@ export type PUBLICATIONS_QUERY_RESULT = Array<{
   };
 }>;
 
-// Source: ../landing/src/app/[locale]/publications/api.ts
+// Source: ../app/[locale]/publications/api.ts
 // Variable: PUBLICATION_SLUGS_QUERY
 // Query: *[_type == "publication" && defined(slug.current)]{    "slug": slug.current,    language  }
 export type PUBLICATION_SLUGS_QUERY_RESULT = Array<{
@@ -980,7 +980,7 @@ export type PUBLICATION_SLUGS_QUERY_RESULT = Array<{
   language: string | null;
 }>;
 
-// Source: ../landing/src/app/[locale]/version-history/api.ts
+// Source: ../app/[locale]/version-history/api.ts
 // Variable: VERSION_HISTORY_QUERY
 // Query: {    "page": *[      _type == "page" &&      language == $locale &&      slug.current == "version-history"    ][0] {      mainTitle,      seo {        title,        description,        ogImage,        noIndex      }    },    "versions": *[      _type == "version" &&      language == $locale &&      defined(releaseDate)    ] | order(releaseDate desc, _id asc) {      _id,      version,      releaseType,      releaseDate,      body,      "searchText": coalesce(pt::text(body), ""),      cover {        asset->{_id, url},        alt,        hotspot,        crop      }    }  }
 export type VERSION_HISTORY_QUERY_RESULT = {
@@ -1043,7 +1043,7 @@ export type VERSION_HISTORY_QUERY_RESULT = {
   }>;
 };
 
-// Source: ../landing/src/sanity/language-navigation.ts
+// Source: language-navigation.ts
 // Variable: LANGUAGE_NAVIGATION_QUERY
 // Query: {  "documents": *[_type in ["article", "partner"] && defined(slug.current)]{    "section": select(_type == "article" => "blog", "partners"),    language,    "slug": slug.current,    "categories": categories[]._ref,    "translations": (*[_type == "translation.metadata" && references(^._id)][0]      .translations[].value->{language, "slug": slug.current})[defined(language) && defined(slug)]  },  "categories": *[_type in ["articleCategory", "partnerCategory"] && defined(slug.current)]{    _id,    "section": select(_type == "articleCategory" => "blog", "partners"),    "slug": slug.current  }}
 export type LANGUAGE_NAVIGATION_QUERY_RESULT = {
@@ -1084,7 +1084,8 @@ export type LANGUAGE_NAVIGATION_QUERY_RESULT = {
 };
 
 // Query TypeMap
-declare global {
+import "@sanity/client";
+declare module "@sanity/client" {
   interface SanityQueries {
     '\n  *[\n    _type == "siteSettings" && _id == "siteSettings"][0]{\n      "title": coalesce(\n        title[language == $locale && value match "*"][0].value,\n        title[language == "en" && value match "*"][0].value\n      ),\n      "description": coalesce(\n        description[language == $locale && value match "*"][0].value,\n        description[language == "en" && value match "*"][0].value\n      )\n    }\n': SITE_SETTINGS_QUERY_RESULT;
     '\n  *[\n    _type == "page" &&\n      language == $locale &&\n      slug.current == $slug\n    ][0] {\n      mainTitle,\n      seo {\n        title,\n        description,\n        ogImage,\n        noIndex\n      }\n    }\n': PAGE_QUERY_RESULT;
@@ -1105,8 +1106,4 @@ declare global {
     '\n  {\n    "page": *[\n      _type == "page" &&\n      language == $locale &&\n      slug.current == "version-history"\n    ][0] {\n      mainTitle,\n      seo {\n        title,\n        description,\n        ogImage,\n        noIndex\n      }\n    },\n    "versions": *[\n      _type == "version" &&\n      language == $locale &&\n      defined(releaseDate)\n    ] | order(releaseDate desc, _id asc) {\n      _id,\n      version,\n      releaseType,\n      releaseDate,\n      body,\n      "searchText": coalesce(pt::text(body), ""),\n      cover {\n        asset->{_id, url},\n        alt,\n        hotspot,\n        crop\n      }\n    }\n  }\n': VERSION_HISTORY_QUERY_RESULT;
     '{\n  "documents": *[_type in ["article", "partner"] && defined(slug.current)]{\n    "section": select(_type == "article" => "blog", "partners"),\n    language,\n    "slug": slug.current,\n    "categories": categories[]._ref,\n    "translations": (*[_type == "translation.metadata" && references(^._id)][0]\n      .translations[].value->{language, "slug": slug.current})[defined(language) && defined(slug)]\n  },\n  "categories": *[_type in ["articleCategory", "partnerCategory"] && defined(slug.current)]{\n    _id,\n    "section": select(_type == "articleCategory" => "blog", "partners"),\n    "slug": slug.current\n  }\n}': LANGUAGE_NAVIGATION_QUERY_RESULT;
   }
-}
-// Lets @sanity/client releases that predate the global registry read it too
-declare module "@sanity/client" {
-  interface SanityQueries extends globalThis.SanityQueries {}
 }

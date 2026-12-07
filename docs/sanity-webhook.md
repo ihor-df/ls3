@@ -3,6 +3,10 @@
 One signed document webhook invalidates separate document, collection and dependency
 tags. Pages regenerate on visits, not all at once.
 
+The [CMS-side configuration copy](https://gitlab.infra.ls.dev/evo/frontend/landings/cms/-/blob/main/docs/ls3-webhook.md) lives with the standalone
+Studio. The filter and projection below remain here because the website's tests
+read and validate them. Keep both copies in sync when changing the contract.
+
 ## Activation
 
 1. Set `SANITY_REVALIDATE_SECRET` in Vercel's Production environment to the webhook's
@@ -26,7 +30,7 @@ coalesce(after()._type, before()._type) in [
 ]
 ```
 
-Projection (matches the saved settings):
+Projection (LS3 consumer contract):
 
 ```groq
 {
@@ -67,8 +71,8 @@ Tag factories are in `src/sanity/cache-tags.ts`; document rules are in
   the queries that reference those documents.
 - Language navigation is invalidated only for changes to addresses, publication state,
   category membership or translation metadata. Text edits do not invalidate it.
-- Site settings edits invalidate `site-settings`, refreshing the default social image
-  used by all locales. Include `siteSettings` in the saved webhook filter above.
+- Site settings edits invalidate `site-settings`, refreshing the shared titles and
+  descriptions used by all locales. Include `siteSettings` in the saved webhook filter above.
 - Ordinary edits use `revalidateTag(tag, "max")`. Creation, deletion and address changes
   use `{ expire: 0 }` and invalidate the old/new detail paths, including cached 404s.
   Paths use internal locales `/en`, `/uk`, `/zh`, before next-intl rewrites.
