@@ -180,10 +180,10 @@ Run the schema, locale URL and script-escaping checks with
 
 ## Sanity TypeGen
 
-Sanity Studio находится в отдельном [репозитории CMS](https://gitlab.infra.ls.dev/evo/frontend/landings/cms). Сайт использует собственные
-`src/sanity/schema.json` и `src/sanity/sanity.cli.ts` и не требует соседнего каталога `cms/`.
+Sanity Studio находится в отдельном репозитории. Сайт использует собственные
+`src/sanity/schema.json` и `src/sanity/sanity.cli.ts`.
 
-После изменения схем CMS получить актуальный `schema.json` из репозитория CMS
+После изменения схем в репозитории CMS получить актуальный `schema.json` из CMS
 и заменить им `src/sanity/schema.json`. Деплой Studio не обновляет эту копию
 или сгенерированные типы автоматически. После обновления схемы или изменения
 запросов `defineQuery` выполнить из корня репозитория:
@@ -196,7 +196,7 @@ npx tsc --noEmit
 Команда `npm run typegen` запускает CLI из `src/sanity/`, где расположена его
 конфигурация. Типы генерируются в `src/sanity/sanity.types.ts`. Перед выпуском проверить diff
 схемы и типов и сохранить изменения в репозитории сайта. Порядок подготовки
-`schema.json` описан в [README репозитория CMS](https://gitlab.infra.ls.dev/evo/frontend/landings/cms/-/blob/main/README.md#generate-types). Для обычного запуска и сборки
+`schema.json` описан в README репозитория CMS. Для обычного запуска и сборки
 сайта достаточно уже сохранённых схемы и типов.
 
 ## Sanity webhook

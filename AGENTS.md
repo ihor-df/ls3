@@ -30,3 +30,16 @@ SEO and fast initial rendering are top priorities for all public pages. Treat th
   The command uses `src/sanity/sanity.cli.ts`.
 - The [webhook contract](docs/sanity-webhook.md) is tested in this repository.
   Keep its filter and projection synchronized with the [CMS copy](https://gitlab.infra.ls.dev/evo/frontend/landings/cms/-/blob/main/docs/ls3-webhook.md).
+
+## Configuration values and documentation
+
+- Do not commit real environment-specific identifiers (including Sanity project,
+  organization and app IDs), tokens, API keys, or webhook secrets. Keep their values
+  in ignored environment files or the deployment platform's environment settings.
+- This policy also applies to documentation, migration reports, examples, fixtures,
+  and generated artifacts. Use environment variable names such as
+  `NEXT_PUBLIC_SANITY_PROJECT_ID` or explicit placeholders such as `<SANITY_PROJECT_ID>`.
+- Do not print values from environment files in tool output, logs, or handoff notes.
+  When checking configuration, report variable names and whether they are set.
+- Before committing, check the diff for hardcoded identifiers and credentials;
+  `.gitignore` does not protect values copied into tracked files.

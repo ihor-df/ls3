@@ -40,8 +40,8 @@ const BlogPage = ({
     id: post._id,
     title: post.title,
     href: `/blog/${post.slug.current}`,
-    imageSrc: post.image ? (imageBuilder(post.image)?.width(820).height(462).url() ?? "") : "",
-    alt: post.image?.alt ?? "",
+    imageSrc: post.cover ? (imageBuilder(post.cover)?.width(820).height(462).url() ?? "") : "",
+    alt: post.cover?.alt ?? "",
     categories: post.categories ?? [],
   }));
 

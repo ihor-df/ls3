@@ -23,9 +23,9 @@ type BlogArticleProps = {
 };
 
 const BlogArticle = ({ post, breadcrumbs, locale }: BlogArticleProps) => {
-  const { image, categories, publishedAt, title, body, author, faq, slug } = post;
+  const { cover, categories, publishedAt, title, body, author, faq, slug } = post;
 
-  const postImageUrl = image ? imageBuilder(image)?.width(820).height(462).url() : null;
+  const postImageUrl = cover ? imageBuilder(cover)?.width(820).height(462).url() : null;
   const authorImageUrl = post.author?.avatar ? imageBuilder(post.author.avatar)?.width(48).height(48).url() : null;
 
   const tableOfContents =

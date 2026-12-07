@@ -24,7 +24,7 @@ const articleListProjection = /* groq */ `
   title,
   slug,
   publishedAt,
-  image {
+  cover {
     asset->{_id, url},
     alt,
   },
@@ -116,7 +116,7 @@ export const ARTICLE_QUERY = defineQuery(`
       _key,
       "title": coalesce(pt::text(@), "")
     },
-    image {
+    cover {
       asset->{_id, url},
       alt,
       hotspot,
