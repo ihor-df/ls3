@@ -111,7 +111,12 @@ export const ARTICLE_QUERY = defineQuery(`
     title,
     slug,
     publishedAt,
-    body,
+    body[]{
+      ...,
+      _type == "postBodyVideo" => {
+        "videoUrl": file.asset->url
+      }
+    },
     "tableOfContents": body[_type == "block" && style == "h2"]{
       _key,
       "title": coalesce(pt::text(@), "")

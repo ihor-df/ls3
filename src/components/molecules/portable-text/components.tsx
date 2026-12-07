@@ -1,6 +1,7 @@
 import { Link } from "@/i18n/navigation";
 import { PortableTextComponents } from "next-sanity";
 import { PostBodyImage } from "./article-body-image";
+import { PostBodyVideo } from "./article-body-video";
 import { ArticleTable } from "./table";
 
 export const getHeadingId = (key: string) => `section-${key}`;
@@ -49,6 +50,8 @@ export const portableTextComponents: PortableTextComponents = {
   },
   types: {
     articleBodyImage: PostBodyImage,
+    postBodyImage: PostBodyImage,
+    postBodyVideo: PostBodyVideo,
     table: ArticleTable,
   },
 };

@@ -116,6 +116,8 @@ export type Seo = {
   _type: "seo";
   title: string;
   description: string;
+  ogTitle?: string;
+  ogDescription?: string;
   ogImage?: {
     asset?: SanityImageAssetReference;
     media?: unknown;
@@ -124,6 +126,23 @@ export type Seo = {
     _type: "image";
   };
   noIndex?: boolean;
+};
+
+export type SanityFileAssetReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "sanity.fileAsset";
+};
+
+export type PostBodyVideo = {
+  _type: "postBodyVideo";
+  file: {
+    asset: SanityFileAssetReference;
+    media?: unknown;
+    _type: "file";
+  };
+  label?: string;
 };
 
 export type PostBodyImage = {
@@ -477,6 +496,9 @@ export type Article = {
     | ({
         _key: string;
       } & Table)
+    | ({
+        _key: string;
+      } & PostBodyVideo)
   >;
   seo?: Seo;
 };
@@ -632,6 +654,8 @@ export type AllSanitySchemaTypes =
   | FaqItem
   | Table
   | Seo
+  | SanityFileAssetReference
+  | PostBodyVideo
   | PostBodyImage
   | ArticleCategory
   | SanityImageCrop
@@ -764,7 +788,7 @@ export type ARTICLES_COUNT_QUERY_RESULT = number;
 
 // Source: ../app/[locale]/blog/api.ts
 // Variable: ARTICLE_QUERY
-// Query: *[_type == "article" && language == $locale && slug.current == $slug][0]{    _id,    _updatedAt,    title,    slug,    publishedAt,    body,    "tableOfContents": body[_type == "block" && style == "h2"]{      _key,      "title": coalesce(pt::text(@), "")    },    cover {      asset->{_id, url},      alt,      hotspot,      crop    },    author->{      _id,      name,      "role": coalesce(        role[language == $locale][0].value,        role[language == "en"][0].value      ),      avatar    },      categories[]->{    _id,    "title": coalesce(      title[language == $locale && value match "*"][0].value,      title[language == "en" && value match "*"][0].value    ),    "slug": slug.current  },    faq[]{      "id":_key,      question,      answer    },    seo {      title,      description,      ogImage,      noIndex    }  }
+// Query: *[_type == "article" && language == $locale && slug.current == $slug][0]{    _id,    _updatedAt,    title,    slug,    publishedAt,    body[]{      ...,      _type == "postBodyVideo" => {        "videoUrl": file.asset->url      }    },    "tableOfContents": body[_type == "block" && style == "h2"]{      _key,      "title": coalesce(pt::text(@), "")    },    cover {      asset->{_id, url},      alt,      hotspot,      crop    },    author->{      _id,      name,      "role": coalesce(        role[language == $locale][0].value,        role[language == "en"][0].value      ),      avatar    },      categories[]->{    _id,    "title": coalesce(      title[language == $locale && value match "*"][0].value,      title[language == "en" && value match "*"][0].value    ),    "slug": slug.current  },    faq[]{      "id":_key,      question,      answer    },    seo {      title,      description,      ogImage,      noIndex    }  }
 export type ARTICLE_QUERY_RESULT = {
   _id: string;
   _updatedAt: string;
@@ -772,12 +796,6 @@ export type ARTICLE_QUERY_RESULT = {
   slug: Slug;
   publishedAt: string;
   body: Array<
-    | ({
-        _key: string;
-      } & PostBodyImage)
-    | ({
-        _key: string;
-      } & Table)
     | {
         children?: Array<{
           marks?: Array<string>;
@@ -795,6 +813,61 @@ export type ARTICLE_QUERY_RESULT = {
         level?: number;
         _type: "block";
         _key: string;
+      }
+    | {
+        _key: string;
+        _type: "postBodyImage";
+        image: {
+          asset?: SanityImageAssetReference;
+          media?: unknown;
+          hotspot?: SanityImageHotspot;
+          crop?: SanityImageCrop;
+          _type: "image";
+        };
+        alt: string;
+        caption?: string;
+      }
+    | {
+        _key: string;
+        _type: "postBodyVideo";
+        file: {
+          asset: SanityFileAssetReference;
+          media?: unknown;
+          _type: "file";
+        };
+        label?: string;
+        videoUrl: string;
+      }
+    | {
+        _key: string;
+        _type: "table";
+        headerRows?: number;
+        rows?: Array<{
+          cells?: Array<{
+            value?: Array<{
+              children?: Array<{
+                marks?: Array<string>;
+                text?: string;
+                _type: "span";
+                _key: string;
+              }>;
+              style?: "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "normal";
+              listItem?: "bullet" | "number";
+              markDefs?: Array<{
+                href?: string;
+                _type: "link";
+                _key: string;
+              }>;
+              level?: number;
+              _type: "block";
+              _key: string;
+            }>;
+            _type: "cell";
+            _key: string;
+          }>;
+          _type: "row";
+          _key: string;
+        }>;
       }
   > | null;
   tableOfContents: Array<{
@@ -1126,7 +1199,7 @@ declare module "@sanity/client" {
     '\n  *[_type == "articleCategory" && slug.current == $slug][0]{\n    _id,\n    "title": coalesce(\n      title[language == $locale && value match "*"][0].value,\n      title[language == "en" && value match "*"][0].value\n    ),\n    "slug": slug.current,\n    seo {\n        "title": coalesce(\n          title[language == $locale && value match "*"][0].value,\n          title[language == "en" && value match "*"][0].value\n      ),\n        "description": coalesce(\n          description[language == $locale && value match "*"][0].value,\n          description[language == "en" && value match "*"][0].value\n      ),\n        ogImage,\n        noIndex\n    }\n  }\n': ARTICLE_CATEGORY_QUERY_RESULT;
     '\n  *[\n  _type == "article" &&\n  language == $locale &&\n  defined(slug.current) &&\n  (!defined($search) || title match $search || body[].children[].text match $search) &&\n  (!defined($categoryId) || references($categoryId))\n] | order(publishedAt desc, _id asc)[0...12]{\n    \n  _id,\n  title,\n  slug,\n  publishedAt,\n  cover {\n    asset->{_id, url},\n    alt,\n  },\n  \n  categories[]->{\n    _id,\n    "title": coalesce(\n      title[language == $locale && value match "*"][0].value,\n      title[language == "en" && value match "*"][0].value\n    ),\n    "slug": slug.current\n  }\n\n\n  }\n': ARTICLES_QUERY_RESULT;
     '\n  count(*[\n    \n  _type == "article" &&\n  language == $locale &&\n  defined(slug.current) &&\n  (!defined($search) || title match $search || body[].children[].text match $search) &&\n  (!defined($categoryId) || references($categoryId))\n\n  ])\n': ARTICLES_COUNT_QUERY_RESULT;
-    '\n  *[_type == "article" && language == $locale && slug.current == $slug][0]{\n    _id,\n    _updatedAt,\n    title,\n    slug,\n    publishedAt,\n    body,\n    "tableOfContents": body[_type == "block" && style == "h2"]{\n      _key,\n      "title": coalesce(pt::text(@), "")\n    },\n    cover {\n      asset->{_id, url},\n      alt,\n      hotspot,\n      crop\n    },\n    author->{\n      _id,\n      name,\n      "role": coalesce(\n        role[language == $locale][0].value,\n        role[language == "en"][0].value\n      ),\n      avatar\n    },\n    \n  categories[]->{\n    _id,\n    "title": coalesce(\n      title[language == $locale && value match "*"][0].value,\n      title[language == "en" && value match "*"][0].value\n    ),\n    "slug": slug.current\n  }\n,\n    faq[]{\n      "id":_key,\n      question,\n      answer\n    },\n    seo {\n      title,\n      description,\n      ogImage,\n      noIndex\n    }\n  }\n': ARTICLE_QUERY_RESULT;
+    '\n  *[_type == "article" && language == $locale && slug.current == $slug][0]{\n    _id,\n    _updatedAt,\n    title,\n    slug,\n    publishedAt,\n    body[]{\n      ...,\n      _type == "postBodyVideo" => {\n        "videoUrl": file.asset->url\n      }\n    },\n    "tableOfContents": body[_type == "block" && style == "h2"]{\n      _key,\n      "title": coalesce(pt::text(@), "")\n    },\n    cover {\n      asset->{_id, url},\n      alt,\n      hotspot,\n      crop\n    },\n    author->{\n      _id,\n      name,\n      "role": coalesce(\n        role[language == $locale][0].value,\n        role[language == "en"][0].value\n      ),\n      avatar\n    },\n    \n  categories[]->{\n    _id,\n    "title": coalesce(\n      title[language == $locale && value match "*"][0].value,\n      title[language == "en" && value match "*"][0].value\n    ),\n    "slug": slug.current\n  }\n,\n    faq[]{\n      "id":_key,\n      question,\n      answer\n    },\n    seo {\n      title,\n      description,\n      ogImage,\n      noIndex\n    }\n  }\n': ARTICLE_QUERY_RESULT;
     '\n  *[_type == "partner" && defined(slug.current)]{\n    "slug": slug.current,\n    language\n  }': PARTNER_SLUGS_QUERY_RESULT;
     '\n  *[_type == "partnerCategory" && defined(slug.current)]{\n    _id,\n    "title": coalesce(\n      title[language == $locale && value match "*"][0].value,\n      title[language == "en" && value match "*"][0].value\n    ),\n    "slug": slug.current,\n    "partnerCount": count(*[\n      _type == "partner" &&\n      language == $locale &&\n      defined(slug.current) &&\n      references(^._id)\n    ])\n  }[partnerCount > 0] | order(title asc)\n': PARTNER_CATEGORIES_QUERY_RESULT;
     '\n  *[_type == "partnerCategory" && slug.current == $slug][0]{\n    _id,\n    "title": coalesce(\n      title[language == $locale && value match "*"][0].value,\n      title[language == "en" && value match "*"][0].value\n    ),\n    "slug": slug.current,\n    seo {\n      "title": coalesce(\n        title[language == $locale && value match "*"][0].value,\n        title[language == "en" && value match "*"][0].value\n      ),\n      "description": coalesce(\n        description[language == $locale && value match "*"][0].value,\n        description[language == "en" && value match "*"][0].value\n      ),\n      ogImage,\n      noIndex\n    }\n  }\n': PARTNER_CATEGORY_QUERY_RESULT;
