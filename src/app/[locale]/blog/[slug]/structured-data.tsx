@@ -19,7 +19,7 @@ export function StructuredData({ post, locale, slug }: StructuredDataProps) {
     "@id": `${url}#article`,
     headline: post.title,
     description: post.seo?.description?.trim() || undefined,
-    image: post.image?.asset?.url ? [post.image.asset.url] : undefined,
+    image: post.cover?.asset?.url ? [post.cover.asset.url] : undefined,
     datePublished: post.publishedAt || undefined,
     dateModified: post._updatedAt || undefined,
     author: post.author?.name?.trim() ? { "@type": "Person", name: post.author.name } : organization,
