@@ -20,25 +20,29 @@ const PostCard = ({ imageSrc, title, description, className, categories, page, a
 
   return (
     <div className={className}>
-      <div className="group relative">
-        <Image
-          style={{ backgroundImage: isPartners ? `url(${orange.src})` : undefined }}
-          className="rounded-small aspect-413/232 h-auto w-full border border-white/10 bg-cover bg-center transition-opacity duration-300 group-hover:opacity-70"
-          src={imageSrc}
-          alt={alt ?? ""}
-          width={350}
-          height={196}
-          loading="eager"
-          quality={100}
-        />
-      </div>
+      {imageSrc && (
+        <div className="group relative">
+          <Image
+            style={{ backgroundImage: isPartners ? `url(${orange.src})` : undefined }}
+            className="rounded-small aspect-413/232 h-auto w-full border border-white/10 bg-cover bg-center transition-opacity duration-300 group-hover:opacity-70"
+            src={imageSrc}
+            alt={alt ?? ""}
+            width={350}
+            height={196}
+            loading="eager"
+            quality={100}
+          />
+        </div>
+      )}
 
       {title && <h2 className="mt-5 text-xl leading-[1.2] md:text-2xl">{title}</h2>}
       {description && (
         <p className="text-light-grey mt-5 line-clamp-4 leading-[1.2] tracking-[-0.01em]">{description}</p>
       )}
 
-      {page !== "publications" && categories && <CategoryAndDate categories={categories} className="mt-5" />}
+      {page !== "publications" && categories?.length ? (
+        <CategoryAndDate categories={categories} className="mt-5" />
+      ) : null}
     </div>
   );
 };

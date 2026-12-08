@@ -111,7 +111,7 @@ export const PARTNER_QUERY = defineQuery(`
     title,
     description,
     slug,
-    discountPercent,
+    discountLabel,
     discountText,
     promoCode,
     url,

@@ -43,7 +43,7 @@ const PartnersPage = ({
     title: partner.title,
     description: partner.description ?? "",
     href: `/partners/${partner.slug.current}`,
-    imageSrc: partner.logo ? (imageBuilder(partner.logo)?.width(413).height(232).url() ?? "") : "",
+    imageSrc: partner.logo?.asset?._id ? (imageBuilder(partner.logo)?.width(413).height(232).url() ?? "") : "",
     alt: partner.logo?.alt ?? "",
     categories: partner.categories ?? [],
   }));

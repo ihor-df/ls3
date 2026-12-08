@@ -20,11 +20,11 @@ type PartnerArticleProps = {
 };
 
 const PartnerArticle = async ({ post, breadcrumbs }: PartnerArticleProps) => {
-  const { logo, categories, publishedAt, title, body, discountPercent, discountText, promoCode, url } = post;
+  const { logo, categories, title, body, discountLabel, discountText, promoCode, url } = post;
 
   const t = await getTranslations("partners.article");
 
-  const postImageUrl = logo ? imageBuilder(logo)?.width(820).height(462).url() : null;
+  const postImageUrl = logo?.asset?._id ? imageBuilder(logo)?.width(820).height(462).url() : null;
 
   return (
     <article className="text-light-grey min-h-screen leading-[1.4] md:text-xl">
@@ -35,7 +35,7 @@ const PartnerArticle = async ({ post, breadcrumbs }: PartnerArticleProps) => {
           <SanityImage
             style={{ backgroundImage: `url(${orange.src})` }}
             src={postImageUrl}
-            alt="Author photo"
+            alt={logo?.alt ?? ""}
             width="550"
             height="310"
             className="rounded-small md:rounded-large mt-10 aspect-350/197 w-full border border-white/10 bg-cover bg-center"
@@ -46,15 +46,15 @@ const PartnerArticle = async ({ post, breadcrumbs }: PartnerArticleProps) => {
         <div className="mt-5 flex items-center justify-between md:mt-10">
           <Heading variant="article">{title}</Heading>
 
-          {(categories || publishedAt) && (
+          {categories?.length ? (
             <CategoryAndDate categoryBasePath="/partners/category" categories={categories} className="ml-5 md:ml-10" />
-          )}
+          ) : null}
         </div>
 
         {/* <p className="mt-5 md:mt-9">{description}</p> */}
 
-        {discountPercent && discountText && (
-          <DiscountBanner percent={discountPercent} text={discountText} promo={promoCode} />
+        {(discountLabel || discountText || promoCode) && (
+          <DiscountBanner label={discountLabel} text={discountText} promo={promoCode} />
         )}
 
         {/* Content */}

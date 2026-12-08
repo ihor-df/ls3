@@ -377,7 +377,7 @@ export type Partner = {
   _updatedAt: string;
   _rev: string;
   language?: string;
-  categories: Array<
+  categories?: Array<
     {
       _key: string;
     } & PartnerCategoryReference
@@ -385,12 +385,12 @@ export type Partner = {
   title: string;
   slug: Slug;
   description?: string;
-  discountPercent?: number;
+  discountLabel?: string;
   discountText?: string;
   promoCode?: string;
   url?: string;
   publishedAt: string;
-  logo: {
+  logo?: {
     asset?: SanityImageAssetReference;
     media?: unknown;
     hotspot?: SanityImageHotspot;
@@ -973,12 +973,12 @@ export type PARTNERS_QUERY_RESULT = Array<{
       url: string;
     } | null;
     alt: string;
-  };
+  } | null;
   categories: Array<{
     _id: string;
     title: string | null;
     slug: string;
-  }>;
+  }> | null;
 }>;
 
 // Source: ../app/[locale]/partners/api.ts
@@ -988,13 +988,13 @@ export type PARTNERS_COUNT_QUERY_RESULT = number;
 
 // Source: ../app/[locale]/partners/api.ts
 // Variable: PARTNER_QUERY
-// Query: *[_type == "partner" && language == $locale && slug.current == $slug][0]{    _id,    title,    description,    slug,    discountPercent,    discountText,    promoCode,    url,    publishedAt,    body,    "tableOfContents": body[_type == "block" && style == "h2"]{      _key,      "title": coalesce(pt::text(@), "")    },    logo {      asset->{_id, url},      alt,      hotspot,      crop    },      categories[]->{    _id,    "title": coalesce(      title[language == $locale && value match "*"][0].value,      title[language == "en" && value match "*"][0].value    ),    "slug": slug.current  },    seo {      title,      description,      ogImage,      noIndex    }  }
+// Query: *[_type == "partner" && language == $locale && slug.current == $slug][0]{    _id,    title,    description,    slug,    discountLabel,    discountText,    promoCode,    url,    publishedAt,    body,    "tableOfContents": body[_type == "block" && style == "h2"]{      _key,      "title": coalesce(pt::text(@), "")    },    logo {      asset->{_id, url},      alt,      hotspot,      crop    },      categories[]->{    _id,    "title": coalesce(      title[language == $locale && value match "*"][0].value,      title[language == "en" && value match "*"][0].value    ),    "slug": slug.current  },    seo {      title,      description,      ogImage,      noIndex    }  }
 export type PARTNER_QUERY_RESULT = {
   _id: string;
   title: string;
   description: string | null;
   slug: Slug;
-  discountPercent: number | null;
+  discountLabel: string | null;
   discountText: string | null;
   promoCode: string | null;
   url: string | null;
@@ -1037,12 +1037,12 @@ export type PARTNER_QUERY_RESULT = {
     alt: string;
     hotspot: SanityImageHotspot | null;
     crop: SanityImageCrop | null;
-  };
+  } | null;
   categories: Array<{
     _id: string;
     title: string | null;
     slug: string;
-  }>;
+  }> | null;
   seo: {
     title: string;
     description: string;
@@ -1167,7 +1167,7 @@ export type LANGUAGE_NAVIGATION_QUERY_RESULT = {
         section: "partners";
         language: string | null;
         slug: string;
-        categories: Array<string>;
+        categories: Array<string> | null;
         translations: Array<{
           language: string;
           slug: string;
@@ -1205,7 +1205,7 @@ declare module "@sanity/client" {
     '\n  *[_type == "partnerCategory" && slug.current == $slug][0]{\n    _id,\n    "title": coalesce(\n      title[language == $locale && value match "*"][0].value,\n      title[language == "en" && value match "*"][0].value\n    ),\n    "slug": slug.current,\n    seo {\n      "title": coalesce(\n        title[language == $locale && value match "*"][0].value,\n        title[language == "en" && value match "*"][0].value\n      ),\n      "description": coalesce(\n        description[language == $locale && value match "*"][0].value,\n        description[language == "en" && value match "*"][0].value\n      ),\n      ogImage,\n      noIndex\n    }\n  }\n': PARTNER_CATEGORY_QUERY_RESULT;
     '\n  *[\n  _type == "partner" &&\n  language == $locale &&\n  defined(slug.current) &&\n  (!defined($search) || title match $search || description match $search || body[].children[].text match $search) &&\n  (!defined($categoryId) || references($categoryId))\n] | order(publishedAt desc, _id asc)[0...12]{\n    \n  _id,\n  title,\n  description,\n  slug,\n  publishedAt,\n  logo {\n    asset->{_id, url},\n    alt,\n  },\n  \n  categories[]->{\n    _id,\n    "title": coalesce(\n      title[language == $locale && value match "*"][0].value,\n      title[language == "en" && value match "*"][0].value\n    ),\n    "slug": slug.current\n  }\n\n\n  }\n': PARTNERS_QUERY_RESULT;
     '\n  count(*[\n    \n  _type == "partner" &&\n  language == $locale &&\n  defined(slug.current) &&\n  (!defined($search) || title match $search || description match $search || body[].children[].text match $search) &&\n  (!defined($categoryId) || references($categoryId))\n\n  ])\n': PARTNERS_COUNT_QUERY_RESULT;
-    '\n  *[_type == "partner" && language == $locale && slug.current == $slug][0]{\n    _id,\n    title,\n    description,\n    slug,\n    discountPercent,\n    discountText,\n    promoCode,\n    url,\n    publishedAt,\n    body,\n    "tableOfContents": body[_type == "block" && style == "h2"]{\n      _key,\n      "title": coalesce(pt::text(@), "")\n    },\n    logo {\n      asset->{_id, url},\n      alt,\n      hotspot,\n      crop\n    },\n    \n  categories[]->{\n    _id,\n    "title": coalesce(\n      title[language == $locale && value match "*"][0].value,\n      title[language == "en" && value match "*"][0].value\n    ),\n    "slug": slug.current\n  }\n,\n    seo {\n      title,\n      description,\n      ogImage,\n      noIndex\n    }\n  }\n': PARTNER_QUERY_RESULT;
+    '\n  *[_type == "partner" && language == $locale && slug.current == $slug][0]{\n    _id,\n    title,\n    description,\n    slug,\n    discountLabel,\n    discountText,\n    promoCode,\n    url,\n    publishedAt,\n    body,\n    "tableOfContents": body[_type == "block" && style == "h2"]{\n      _key,\n      "title": coalesce(pt::text(@), "")\n    },\n    logo {\n      asset->{_id, url},\n      alt,\n      hotspot,\n      crop\n    },\n    \n  categories[]->{\n    _id,\n    "title": coalesce(\n      title[language == $locale && value match "*"][0].value,\n      title[language == "en" && value match "*"][0].value\n    ),\n    "slug": slug.current\n  }\n,\n    seo {\n      title,\n      description,\n      ogImage,\n      noIndex\n    }\n  }\n': PARTNER_QUERY_RESULT;
     '\n  *[_type == "publication" && language == $locale && defined(slug.current)]\n    | order(publishedAt desc, _id asc)[0...12]{\n      \n  _id,\n  title,\n  slug,\n  publishedAt,\n  url,\n  cover {\n   asset->{_id, url},\n   alt,\n   hotspot,\n   crop\n  },\n\n    }\n': PUBLICATIONS_QUERY_RESULT;
     '\n  *[_type == "publication" && defined(slug.current)]{\n    "slug": slug.current,\n    language\n  }': PUBLICATION_SLUGS_QUERY_RESULT;
     '\n  {\n    "page": *[\n      _type == "page" &&\n      language == $locale &&\n      slug.current == "version-history"\n    ][0] {\n      mainTitle,\n      seo {\n        title,\n        description,\n        ogImage,\n        noIndex\n      }\n    },\n    "versions": *[\n      _type == "version" &&\n      language == $locale &&\n      defined(releaseDate)\n    ] | order(releaseDate desc, _id asc) {\n      _id,\n      version,\n      releaseType,\n      releaseDate,\n      body,\n      "searchText": coalesce(pt::text(body), ""),\n      cover {\n        asset->{_id, url},\n        alt,\n        hotspot,\n        crop\n      }\n    }\n  }\n': VERSION_HISTORY_QUERY_RESULT;

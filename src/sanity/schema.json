@@ -2186,7 +2186,7 @@
             }
           }
         },
-        "optional": false
+        "optional": true
       },
       "title": {
         "type": "objectAttribute",
@@ -2210,10 +2210,10 @@
         },
         "optional": true
       },
-      "discountPercent": {
+      "discountLabel": {
         "type": "objectAttribute",
         "value": {
-          "type": "number"
+          "type": "string"
         },
         "optional": true
       },
@@ -2297,7 +2297,7 @@
             }
           }
         },
-        "optional": false
+        "optional": true
       },
       "body": {
         "type": "objectAttribute",
