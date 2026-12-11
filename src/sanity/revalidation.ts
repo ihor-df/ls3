@@ -4,6 +4,7 @@ import { sanityTags } from "./cache-tags.ts";
 type Snapshot = {
   language: string | null;
   slug: string | null;
+  pageKey: string | null;
   categories: string[] | null;
 };
 
@@ -17,6 +18,8 @@ export type WebhookPayload = {
 
 type Address = Snapshot & { language: string; slug: string };
 const hasAddress = (snapshot: Snapshot): snapshot is Address => !!snapshot.language && !!snapshot.slug;
+type PageAddress = Snapshot & { language: string; pageKey: string };
+const hasPageAddress = (snapshot: Snapshot): snapshot is PageAddress => !!snapshot.language && !!snapshot.pageKey;
 
 const catalogs = {
   article: {
@@ -47,7 +50,9 @@ export function getRevalidationPlan({ type, before, after }: WebhookPayload, ope
   const snapshots = [before, after];
   const addresses = snapshots.filter(hasAddress);
   const languages = new Set(snapshots.flatMap(({ language }) => (language ? [language] : [])));
-  const addressChanged = before.language !== after.language || before.slug !== after.slug;
+  const isPage = type === "page" || type === "marketingPage";
+  const addressChanged =
+    before.language !== after.language || (isPage ? before.pageKey !== after.pageKey : before.slug !== after.slug);
   // Creation also expires a cached 404 from a visit before the document was published.
   const immediate = operation !== "update" || addressChanged;
 
@@ -94,11 +99,21 @@ export function getRevalidationPlan({ type, before, after }: WebhookPayload, ope
       break;
     }
     case "page":
-      for (const { language, slug } of addresses) {
-        tags.add(sanityTags.page(language, slug));
-        if (slug === "version-history") tags.add(sanityTags.versionHistory(language));
-        if (immediate) addPath(language, "", slug);
+    case "marketingPage": {
+      const pageTag = type === "page" ? sanityTags.page : sanityTags.marketingPage;
+      for (const { language, pageKey } of snapshots.filter(hasPageAddress)) {
+        tags.add(pageTag(language, pageKey));
+        if (type === "page" && pageKey === "version-history") tags.add(sanityTags.versionHistory(language));
+        if (immediate) {
+          // Static page keys match route segments; the home page uses the locale root.
+          if (pageKey === "home") paths.add(`/${language}`);
+          else addPath(language, "", pageKey);
+        }
       }
+      break;
+    }
+    case "discountBanner":
+      for (const language of languages) tags.add(sanityTags.discountBanner(language));
       break;
     case "translation.metadata":
       tags.add(sanityTags.languageNavigation);

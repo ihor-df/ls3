@@ -26,7 +26,8 @@ Filter:
 ```groq
 coalesce(after()._type, before()._type) in [
   "article", "partner", "articleCategory", "partnerCategory",
-  "author", "publication", "version", "page", "translation.metadata", "siteSettings"
+  "author", "publication", "version", "page", "marketingPage", "discountBanner",
+  "translation.metadata", "siteSettings"
 ]
 ```
 
@@ -39,11 +40,13 @@ Projection (LS3 consumer contract):
   "before": {
     "language": before().language,
     "slug": before().slug.current,
+    "pageKey": before().pageKey,
     "categories": before().categories[]._ref
   },
   "after": {
     "language": after().language,
     "slug": after().slug.current,
+    "pageKey": after().pageKey,
     "categories": after().categories[]._ref
   }
 }
@@ -53,6 +56,10 @@ The route checks the webhook secret and signature, then reads `sanity-operation`
 It trusts the filter and projection above, so it does not repeat their validation.
 `parseBody` waits three seconds before invalidation for Content Lake eventual consistency.
 Processing errors return 500 so Sanity can retry.
+
+Apply this projection to the saved webhook when deploying the `pageKey` consumer.
+Both snapshots must include `pageKey`: `page` and `marketingPage` invalidation no
+longer reads their `slug`. Collection documents continue to use `slug.current`.
 
 ## Cache rules
 
@@ -76,9 +83,14 @@ Tag factories are in `src/sanity/cache-tags.ts`; document rules are in
 - Ordinary edits use `revalidateTag(tag, "max")`. Creation, deletion and address changes
   use `{ expire: 0 }` and invalidate the old/new detail paths, including cached 404s.
   Paths use internal locales `/en`, `/uk`, `/zh`, before next-intl rewrites.
-- Page documents use `page:<locale>:<slug>`. The version-history query also depends on
-  the `version` collection. Tag future page queries with `sanityTags.page(locale, slug)`
-  even before a document exists; the slug must match the route path.
+- Page documents use `page:<locale>:<pageKey>`; marketing pages use
+  `marketing-page:<locale>:<pageKey>`. Queries and webhook snapshots use the same
+  key in every language, without relying on a document slug. Static page keys match
+  route segments, with `home` mapped to the locale root. Changes to the key or
+  language expire both previous and current tags and paths.
+- The version-history query also depends on the `version` collection. Tag future
+  page queries with `sanityTags.page(locale, pageKey)` even before a document exists.
+- Discount banners use `discount-banner:<locale>`.
 
 Content is refreshed through the webhook, with no timed fallback.
 The webhook does not rerun `generateStaticParams`. Existing placeholders still need

@@ -20,7 +20,7 @@ export const PAGE_QUERY = defineQuery(`
   *[
     _type == "page" &&
       language == $locale &&
-      slug.current == $slug
+      pageKey == $pageKey
     ][0] {
       mainTitle,
       seo {
@@ -32,10 +32,10 @@ export const PAGE_QUERY = defineQuery(`
     }
 `);
 
-export const getPageQuery = async (slug: string, locale: string) => {
+export const getPageQuery = async (pageKey: string, locale: string) => {
   return sanityFetch({
     query: PAGE_QUERY,
-    params: { locale, slug },
-    tags: [sanityTags.page(locale, slug)],
+    params: { locale, pageKey },
+    tags: [sanityTags.page(locale, pageKey)],
   });
 };

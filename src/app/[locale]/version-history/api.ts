@@ -7,7 +7,7 @@ export const VERSION_HISTORY_QUERY = defineQuery(`
     "page": *[
       _type == "page" &&
       language == $locale &&
-      slug.current == "version-history"
+      pageKey == "version-history"
     ][0] {
       mainTitle,
       seo {

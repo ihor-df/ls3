@@ -75,6 +75,21 @@ export type Slug = {
   source?: string;
 };
 
+export type FaqModule = {
+  _type: "faqModule";
+  groups: Array<{
+    title?: string;
+    slug?: string;
+    items: Array<
+      {
+        _key: string;
+      } & FaqItem
+    >;
+    _type: "faqGroup";
+    _key: string;
+  }>;
+};
+
 export type FaqItem = {
   _type: "faqItem";
   question: string;
@@ -116,8 +131,6 @@ export type Seo = {
   _type: "seo";
   title: string;
   description: string;
-  ogTitle?: string;
-  ogDescription?: string;
   ogImage?: {
     asset?: SanityImageAssetReference;
     media?: unknown;
@@ -125,6 +138,8 @@ export type Seo = {
     crop?: SanityImageCrop;
     _type: "image";
   };
+  ogTitle?: string;
+  ogDescription?: string;
   noIndex?: boolean;
 };
 
@@ -278,10 +293,61 @@ export type PageReference = {
   [internalGroqTypeReferenceTo]?: "page";
 };
 
+export type MarketingPageReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "marketingPage";
+};
+
+export type DiscountBannerReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "discountBanner";
+};
+
 export type InternationalizedArrayReferenceValue = {
   _type: "internationalizedArrayReferenceValue";
-  value?: ArticleReference | PartnerReference | PublicationReference | VersionReference | PageReference;
+  value?:
+    | ArticleReference
+    | PartnerReference
+    | PublicationReference
+    | VersionReference
+    | PageReference
+    | MarketingPageReference
+    | DiscountBannerReference;
   language: string;
+};
+
+export type DiscountBanner = {
+  _id: string;
+  _type: "discountBanner";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  language?: string;
+  isVisible: boolean;
+  mainText: string;
+  url: string;
+};
+
+export type MarketingPage = {
+  _id: string;
+  _type: "marketingPage";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  pageKey?: string;
+  language?: string;
+  mainTitle: string;
+  slug: Slug;
+  seo?: Seo;
+  modules?: Array<
+    {
+      _key: string;
+    } & FaqModule
+  >;
 };
 
 export type Page = {
@@ -290,10 +356,16 @@ export type Page = {
   _createdAt: string;
   _updatedAt: string;
   _rev: string;
+  pageKey?: string;
   language?: string;
   mainTitle: string;
   slug: Slug;
   seo?: Seo;
+  modules?: Array<
+    {
+      _key: string;
+    } & FaqModule
+  >;
 };
 
 export type Version = {
@@ -389,6 +461,7 @@ export type Partner = {
   discountText?: string;
   promoCode?: string;
   url?: string;
+  sortOrder?: number;
   publishedAt: string;
   logo?: {
     asset?: SanityImageAssetReference;
@@ -651,6 +724,7 @@ export type AllSanitySchemaTypes =
   | SanityImageAssetReference
   | LocalizedSeo
   | Slug
+  | FaqModule
   | FaqItem
   | Table
   | Seo
@@ -671,7 +745,11 @@ export type AllSanitySchemaTypes =
   | PublicationReference
   | VersionReference
   | PageReference
+  | MarketingPageReference
+  | DiscountBannerReference
   | InternationalizedArrayReferenceValue
+  | DiscountBanner
+  | MarketingPage
   | Page
   | Version
   | Publication
@@ -703,7 +781,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
 
 // Source: ../app/[locale]/api.ts
 // Variable: PAGE_QUERY
-// Query: *[    _type == "page" &&      language == $locale &&      slug.current == $slug    ][0] {      mainTitle,      seo {        title,        description,        ogImage,        noIndex      }    }
+// Query: *[    _type == "page" &&      language == $locale &&      pageKey == $pageKey    ][0] {      mainTitle,      seo {        title,        description,        ogImage,        noIndex      }    }
 export type PAGE_QUERY_RESULT = {
   mainTitle: string;
   seo: {
@@ -1087,7 +1165,7 @@ export type PUBLICATION_SLUGS_QUERY_RESULT = Array<{
 
 // Source: ../app/[locale]/version-history/api.ts
 // Variable: VERSION_HISTORY_QUERY
-// Query: {    "page": *[      _type == "page" &&      language == $locale &&      slug.current == "version-history"    ][0] {      mainTitle,      seo {        title,        description,        ogImage,        noIndex      }    },    "versions": *[      _type == "version" &&      language == $locale &&      defined(releaseDate)    ] | order(releaseDate desc, _id asc) {      _id,      version,      releaseType,      releaseDate,      body,      "searchText": coalesce(pt::text(body), ""),      cover {        asset->{_id, url},        alt,        hotspot,        crop      }    }  }
+// Query: {    "page": *[      _type == "page" &&      language == $locale &&      pageKey == "version-history"    ][0] {      mainTitle,      seo {        title,        description,        ogImage,        noIndex      }    },    "versions": *[      _type == "version" &&      language == $locale &&      defined(releaseDate)    ] | order(releaseDate desc, _id asc) {      _id,      version,      releaseType,      releaseDate,      body,      "searchText": coalesce(pt::text(body), ""),      cover {        asset->{_id, url},        alt,        hotspot,        crop      }    }  }
 export type VERSION_HISTORY_QUERY_RESULT = {
   page: {
     mainTitle: string;
@@ -1193,7 +1271,7 @@ import "@sanity/client";
 declare module "@sanity/client" {
   interface SanityQueries {
     '\n  *[\n    _type == "siteSettings" && _id == "siteSettings"][0]{\n      "title": coalesce(\n        title[language == $locale && value match "*"][0].value,\n        title[language == "en" && value match "*"][0].value\n      ),\n      "description": coalesce(\n        description[language == $locale && value match "*"][0].value,\n        description[language == "en" && value match "*"][0].value\n      )\n    }\n': SITE_SETTINGS_QUERY_RESULT;
-    '\n  *[\n    _type == "page" &&\n      language == $locale &&\n      slug.current == $slug\n    ][0] {\n      mainTitle,\n      seo {\n        title,\n        description,\n        ogImage,\n        noIndex\n      }\n    }\n': PAGE_QUERY_RESULT;
+    '\n  *[\n    _type == "page" &&\n      language == $locale &&\n      pageKey == $pageKey\n    ][0] {\n      mainTitle,\n      seo {\n        title,\n        description,\n        ogImage,\n        noIndex\n      }\n    }\n': PAGE_QUERY_RESULT;
     '\n  *[_type == "article" && defined(slug.current)]{\n    "slug": slug.current,\n    language\n  }': ARTICLE_SLUGS_QUERY_RESULT;
     '\n  *[_type == "articleCategory" && defined(slug.current)]{\n    _id,\n    "title": coalesce(\n      title[language == $locale && value match "*"][0].value,\n      title[language == "en" && value match "*"][0].value\n    ),\n    "slug": slug.current,\n    "articleCount": count(*[\n      _type == "article" &&\n      language == $locale &&\n      defined(slug.current) &&\n      references(^._id)\n    ])\n  }[articleCount > 0] | order(title asc)\n': ARTICLE_CATEGORIES_QUERY_RESULT;
     '\n  *[_type == "articleCategory" && slug.current == $slug][0]{\n    _id,\n    "title": coalesce(\n      title[language == $locale && value match "*"][0].value,\n      title[language == "en" && value match "*"][0].value\n    ),\n    "slug": slug.current,\n    seo {\n        "title": coalesce(\n          title[language == $locale && value match "*"][0].value,\n          title[language == "en" && value match "*"][0].value\n      ),\n        "description": coalesce(\n          description[language == $locale && value match "*"][0].value,\n          description[language == "en" && value match "*"][0].value\n      ),\n        ogImage,\n        noIndex\n    }\n  }\n': ARTICLE_CATEGORY_QUERY_RESULT;
@@ -1208,7 +1286,7 @@ declare module "@sanity/client" {
     '\n  *[_type == "partner" && language == $locale && slug.current == $slug][0]{\n    _id,\n    title,\n    description,\n    slug,\n    discountLabel,\n    discountText,\n    promoCode,\n    url,\n    publishedAt,\n    body,\n    "tableOfContents": body[_type == "block" && style == "h2"]{\n      _key,\n      "title": coalesce(pt::text(@), "")\n    },\n    logo {\n      asset->{_id, url},\n      alt,\n      hotspot,\n      crop\n    },\n    \n  categories[]->{\n    _id,\n    "title": coalesce(\n      title[language == $locale && value match "*"][0].value,\n      title[language == "en" && value match "*"][0].value\n    ),\n    "slug": slug.current\n  }\n,\n    seo {\n      title,\n      description,\n      ogImage,\n      noIndex\n    }\n  }\n': PARTNER_QUERY_RESULT;
     '\n  *[_type == "publication" && language == $locale && defined(slug.current)]\n    | order(publishedAt desc, _id asc)[0...12]{\n      \n  _id,\n  title,\n  slug,\n  publishedAt,\n  url,\n  cover {\n   asset->{_id, url},\n   alt,\n   hotspot,\n   crop\n  },\n\n    }\n': PUBLICATIONS_QUERY_RESULT;
     '\n  *[_type == "publication" && defined(slug.current)]{\n    "slug": slug.current,\n    language\n  }': PUBLICATION_SLUGS_QUERY_RESULT;
-    '\n  {\n    "page": *[\n      _type == "page" &&\n      language == $locale &&\n      slug.current == "version-history"\n    ][0] {\n      mainTitle,\n      seo {\n        title,\n        description,\n        ogImage,\n        noIndex\n      }\n    },\n    "versions": *[\n      _type == "version" &&\n      language == $locale &&\n      defined(releaseDate)\n    ] | order(releaseDate desc, _id asc) {\n      _id,\n      version,\n      releaseType,\n      releaseDate,\n      body,\n      "searchText": coalesce(pt::text(body), ""),\n      cover {\n        asset->{_id, url},\n        alt,\n        hotspot,\n        crop\n      }\n    }\n  }\n': VERSION_HISTORY_QUERY_RESULT;
+    '\n  {\n    "page": *[\n      _type == "page" &&\n      language == $locale &&\n      pageKey == "version-history"\n    ][0] {\n      mainTitle,\n      seo {\n        title,\n        description,\n        ogImage,\n        noIndex\n      }\n    },\n    "versions": *[\n      _type == "version" &&\n      language == $locale &&\n      defined(releaseDate)\n    ] | order(releaseDate desc, _id asc) {\n      _id,\n      version,\n      releaseType,\n      releaseDate,\n      body,\n      "searchText": coalesce(pt::text(body), ""),\n      cover {\n        asset->{_id, url},\n        alt,\n        hotspot,\n        crop\n      }\n    }\n  }\n': VERSION_HISTORY_QUERY_RESULT;
     '{\n  "documents": *[_type in ["article", "partner"] && defined(slug.current)]{\n    "section": select(_type == "article" => "blog", "partners"),\n    language,\n    "slug": slug.current,\n    "categories": categories[]._ref,\n    "translations": (*[_type == "translation.metadata" && references(^._id)][0]\n      .translations[].value->{language, "slug": slug.current})[defined(language) && defined(slug)]\n  },\n  "categories": *[_type in ["articleCategory", "partnerCategory"] && defined(slug.current)]{\n    _id,\n    "section": select(_type == "articleCategory" => "blog", "partners"),\n    "slug": slug.current\n  }\n}': LANGUAGE_NAVIGATION_QUERY_RESULT;
   }
 }

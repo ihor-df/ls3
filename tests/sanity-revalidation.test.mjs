@@ -5,8 +5,8 @@ import { test } from "node:test";
 import { sanityTags } from "../src/sanity/cache-tags.ts";
 import { getRevalidationPlan } from "../src/sanity/revalidation.ts";
 
-const empty = { language: null, slug: null, categories: null };
-const address = { language: "ru", slug: "article", categories: ["news"] };
+const empty = { language: null, slug: null, pageKey: null, categories: null };
+const address = { ...empty, language: "ru", slug: "article", categories: ["news"] };
 const article = { id: "published-article", type: "article", before: address, after: address };
 const planFor = (overrides, operation = "update") => getRevalidationPlan({ ...article, ...overrides }, operation);
 
@@ -32,6 +32,51 @@ test("documented webhook filter and projection work for both publication and del
     assert.ok(plan.tags.includes("article:ru:article"));
     assert.deepEqual(plan.paths, ["/ru/blog/article"]);
   }
+});
+
+test("documented webhook projects page keys without slugs for pages and marketing pages", async () => {
+  const docs = await readFile(new URL("../docs/sanity-webhook.md", import.meta.url), "utf8");
+  const [filter, projection] = [...docs.matchAll(/```groq\n([\s\S]*?)\n```/g)].map((match) =>
+    parse(match[1], { mode: "delta" }),
+  );
+  for (const type of ["page", "marketingPage"]) {
+    const document = { _id: `published-${type}`, _type: type, language: "uk", pageKey: "faq" };
+    for (const [operation, context] of [
+      ["create", { before: null, after: document }],
+      ["delete", { before: document, after: null }],
+    ]) {
+      assert.equal(await (await evaluate(filter, context)).get(), true);
+      const payload = await (await evaluate(projection, context)).get();
+      assert.deepEqual(payload[operation === "create" ? "after" : "before"], {
+        ...empty,
+        language: "uk",
+        pageKey: "faq",
+      });
+      const plan = getRevalidationPlan(payload, operation);
+      const tag = type === "page" ? sanityTags.page : sanityTags.marketingPage;
+      assert.deepEqual(plan.tags, [tag("uk", "faq")]);
+      assert.deepEqual(plan.paths, ["/uk/faq"]);
+    }
+  }
+});
+
+test("page queries resolve pageKey without requiring a slug, including the version-history page", async () => {
+  const source = await readFile(new URL("../src/app/[locale]/api.ts", import.meta.url), "utf8");
+  const query = source.match(/export const PAGE_QUERY = defineQuery\(`([\s\S]*?)`\);/)[1];
+  const versionsSource = await readFile(new URL("../src/app/[locale]/version-history/api.ts", import.meta.url), "utf8");
+  const versionsQuery = versionsSource.match(/export const VERSION_HISTORY_QUERY = defineQuery\(`([\s\S]*?)`\);/)[1];
+  const dataset = [
+    { _id: "faq-ru", _type: "page", language: "ru", pageKey: "faq", mainTitle: "FAQ" },
+    { _id: "versions-ru", _type: "page", language: "ru", pageKey: "version-history", mainTitle: "Releases" },
+    { _id: "faq-en", _type: "page", language: "en", pageKey: "faq", mainTitle: "English FAQ" },
+    { _id: "legacy-slug", _type: "page", language: "ru", slug: { current: "faq" }, mainTitle: "Wrong page" },
+    { _id: "version", _type: "version", language: "ru", version: "v2.0.0", releaseDate: "2026-01-01" },
+  ];
+  const page = await (await evaluate(parse(query), { dataset, params: { locale: "ru", pageKey: "faq" } })).get();
+  assert.equal(page.mainTitle, "FAQ");
+  const versions = await (await evaluate(parse(versionsQuery), { dataset, params: { locale: "ru" } })).get();
+  assert.equal(versions.page.mainTitle, "Releases");
+  assert.equal(versions.versions[0].version, "v2.0.0");
 });
 
 test("sanityFetch caches without TTL, rejects stale CDN responses and bypasses CDN during builds", async () => {
@@ -61,7 +106,8 @@ test("sanityFetch caches without TTL, rejects stale CDN responses and bypasses C
       if (domain === undefined) delete process.env.NEXT_PUBLIC_APP_DOMAIN;
       else process.env.NEXT_PUBLIC_APP_DOMAIN = domain;
       await sanityFetch({ query: "*[0]" });
-      assert.equal(calls.at(-1).stega, false);
+      const stega = calls.at(-1).stega;
+      assert.equal(typeof stega === "boolean" ? stega : stega.enabled, false);
     }
     const stega = { enabled: true, studioUrl: "http://localhost:3333" };
     await sanityFetch({ query: "*[0]", stega });
@@ -149,11 +195,37 @@ test("referenced authors, translation metadata, versions and publications target
   }
 });
 
-test("future page documents use address tags; the version-history page also targets the combined query", () => {
-  const plan = planFor({ type: "page", before: empty, after: { ...address, slug: "faq" } }, "create");
+test("page documents use pageKey tags; the version-history page also targets the combined query", () => {
+  const plan = planFor({ type: "page", before: empty, after: { ...empty, language: "ru", pageKey: "faq" } }, "create");
   assert.ok(plan.tags.includes(sanityTags.page("ru", "faq")));
   assert.deepEqual(plan.paths, ["/ru/faq"]);
   assert.ok(
-    planFor({ type: "page", after: { ...address, slug: "version-history" } }).tags.includes("version-history:ru"),
+    planFor({ type: "page", after: { ...empty, language: "ru", pageKey: "version-history" } }).tags.includes(
+      "version-history:ru",
+    ),
   );
+});
+
+test("changing a page key or language expires both page addresses; legacy slug edits do not", () => {
+  for (const type of ["page", "marketingPage"]) {
+    const tag = type === "page" ? sanityTags.page : sanityTags.marketingPage;
+    const before = { ...empty, language: "uk", pageKey: "faq", slug: "legacy" };
+    const unchanged = planFor({ type, before, after: { ...before, slug: "changed-legacy-slug" } });
+    assert.deepEqual(unchanged.tags, [tag("uk", "faq")]);
+    assert.deepEqual(unchanged.paths, []);
+    assert.equal(unchanged.immediate, false);
+    for (const after of [
+      { ...before, pageKey: "guide-videos" },
+      { ...before, language: "zh" },
+      { ...before, language: "zh", pageKey: "guide-videos" },
+    ]) {
+      const plan = planFor({ type, before, after });
+      assert.deepEqual(plan.tags, [tag("uk", "faq"), tag(after.language, after.pageKey)]);
+      assert.deepEqual(plan.paths, ["/uk/faq", `/${after.language}/${after.pageKey}`]);
+      assert.equal(plan.immediate, true);
+    }
+    const home = planFor({ type, before: empty, after: { ...empty, language: "en", pageKey: "home" } }, "create");
+    assert.deepEqual(home.paths, ["/en"]);
+    assert.deepEqual(planFor({ type, before: empty, after: { ...address, pageKey: null } }, "create").tags, []);
+  }
 });
