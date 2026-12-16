@@ -203,6 +203,48 @@ npx tsc --noEmit
 
 See [setup and cache rules](docs/sanity-webhook.md) for deployment, activation, and future CMS pages.
 
+## Sanity dataset backup
+
+LS2 and LS3 share the `production` dataset, so one export covers the content for
+both sites. The archive contains published documents, drafts, images, and files.
+
+Run these commands from the separate Sanity Studio repository containing
+`sanity.cli.ts`. Replace `<SANITY_PROJECT_ID>` with the value of
+`SANITY_STUDIO_PROJECT_ID` from the Studio's local `.env.production`.
+
+```bash
+mkdir -p "$HOME/Documents/Backups/sanity"
+npx sanity login
+npx sanity datasets export production \
+  "$HOME/Documents/Backups/sanity/production-$(date +%Y-%m-%d-%H%M%S).tar.gz" \
+  --project "<SANITY_PROJECT_ID>"
+```
+
+Keep the archive outside Git and check the export output for warnings about
+skipped assets. For project recovery, keep the Studio schema in Git and retain
+the webhook, CORS, and access settings separately. Test restoration by importing
+the archive into an empty private dataset. See the [Sanity export guide](https://www.sanity.io/docs/content-lake/exporting-data).
+
+## Sanity build request quota
+
+Production builds read directly from Sanity. The running site uses the API CDN
+with `cacheMode: "noStale"`. If build traffic is likely to exhaust the project's
+direct API quota, move build queries to the API CDN as follows.
+
+1. In `src/sanity/client.ts`, replace the `NEXT_PHASE` check with a
+   `useCdn` option that defaults to `true`. Keep `cacheMode: "noStale"` and
+   `next.revalidate: false` with the existing cache tags.
+2. Pass `useCdn: false` to `ARTICLE_SLUGS_QUERY` and `PARTNER_SLUGS_QUERY` in
+   the blog and partner detail pages' `generateStaticParams` functions.
+3. Add an optional `retryOnNull` flag to `sanityFetch` and enable it for
+   `getArticle` and `getPartner`. If the CDN returns `null`, retry once with
+   `useCdn: false` and the same query, parameters, and cache tags. Return a 404
+   only if the direct API also returns `null`.
+
+A CDN response can still contain a previous version of an existing document
+while publication changes propagate. Check both the API and API CDN counters in
+Sanity Usage after switching.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
