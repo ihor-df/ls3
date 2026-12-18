@@ -54,6 +54,20 @@ test("unrelated parameters do not trigger noindex and existing listing rules rem
   }
 });
 
+test("only dynamic blog and partner routes opt out of automatic HTTP hreflang", () => {
+  for (const locale of routing.locales) {
+    const links = (href) => respond(getPathname({ locale, href })).headers.get("link") ?? "";
+    for (const section of ["/blog", "/partners"]) {
+      assert.match(links(section), /hreflang=/i, `${locale} ${section}`);
+      for (const suffix of ["/example", "/page/2", "/category/news", "/category/news/page/2"]) {
+        const path = section + suffix;
+        assert.doesNotMatch(links(path), /hreflang=/i, `${locale} ${path}`);
+      }
+    }
+    assert.match(links("/faq"), /hreflang=/i, locale);
+  }
+});
+
 test("first-page redirects preserve locale and query parameters before applying query noindex", () => {
   const response = respond("/ua/partners/category/proxies/page/1?utm_source=test");
   assert.equal(response.status, 308);

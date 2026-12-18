@@ -2,8 +2,18 @@ import { evaluate, parse } from "groq-js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { routing } from "../src/i18n/routing.ts";
+import { ARTICLES_PER_PAGE, PARTNERS_PER_PAGE } from "../src/lib/constants.ts";
 import { getLocaleHrefs } from "../src/sanity/helpers.ts";
 import { buildLanguageNavigation, LANGUAGE_NAVIGATION_QUERY } from "../src/sanity/language-navigation.ts";
+
+const pageOfDocuments = (section, language, category) =>
+  Array.from({ length: section === "blog" ? ARTICLES_PER_PAGE : PARTNERS_PER_PAGE }, (_, index) => ({
+    section,
+    language,
+    slug: `${section}-${language}-${index}`,
+    categories: [category],
+    translations: null,
+  }));
 
 const translations = [
   { language: "en", slug: "original" },
@@ -11,6 +21,10 @@ const translations = [
 ];
 const content = {
   documents: [
+    // Both blogs reach page two, but only English has a second news or proxies page.
+    ...pageOfDocuments("blog", "en", "news"),
+    ...pageOfDocuments("blog", "ru", "guides"),
+    ...pageOfDocuments("partners", "en", "proxies"),
     { section: "blog", language: "en", slug: "original", categories: ["news"], translations },
     { section: "blog", language: "ru", slug: "perevod", categories: ["news"], translations },
     { section: "blog", language: "en", slug: "untranslated", categories: ["news", "guides"], translations: null },

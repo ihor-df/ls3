@@ -3,10 +3,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "./i18n/routing";
 
 const handleI18n = createMiddleware(routing);
+const handleI18nWithoutAlternates = createMiddleware({ ...routing, alternateLinks: false });
 const NO_INDEX_QUERY_PARAMS = new Set(["_gl", "search", "category", "page"]);
 
 export default function proxy(request: NextRequest) {
-  const response = handleI18n(request);
+  const { pathname, search, searchParams } = request.nextUrl;
+  // Dynamic pages publish only their available translations in HTML metadata.
+  const isDynamicContent = /^\/(?:[a-z]{2}\/)?(?:blog|partners)\/[^/]/.test(pathname);
+  const response = isDynamicContent ? handleI18nWithoutAlternates(request) : handleI18n(request);
   const url = new URL(response.headers.get("location") ?? request.url);
   const firstPagePath = url.pathname.match(/^((?:\/[^/]+)?\/(?:blog|partners)(?:\/category\/[^/]+)?)\/page\/1$/);
 
@@ -22,7 +26,6 @@ export default function proxy(request: NextRequest) {
     return redirect;
   }
 
-  const { pathname, search, searchParams } = request.nextUrl;
   const hasListingQuery = /\/(?:version-history|publications)$/.test(pathname) && Boolean(search);
   const hasNoIndexParam = [...searchParams.keys()].some(
     (key) => key.startsWith("utm_") || NO_INDEX_QUERY_PARAMS.has(key),
