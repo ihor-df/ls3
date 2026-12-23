@@ -2,67 +2,37 @@ import { evaluate, parse } from "groq-js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { routing } from "../src/i18n/routing.ts";
-import { ARTICLES_PER_PAGE, PARTNERS_PER_PAGE } from "../src/lib/constants.ts";
 import { getLocaleHrefs } from "../src/sanity/helpers.ts";
 import { buildLanguageNavigation, LANGUAGE_NAVIGATION_QUERY } from "../src/sanity/language-navigation.ts";
 
-const pageOfDocuments = (section, language, category) =>
-  Array.from({ length: section === "blog" ? ARTICLES_PER_PAGE : PARTNERS_PER_PAGE }, (_, index) => ({
-    section,
-    language,
-    slug: `${section}-${language}-${index}`,
-    categories: [category],
-    translations: null,
-  }));
-
-const translations = [
-  { language: "en", slug: "original" },
-  { language: "ru", slug: "perevod" },
-];
 const content = {
   documents: [
-    // Both blogs reach page two, but only English has a second news or proxies page.
-    ...pageOfDocuments("blog", "en", "news"),
-    ...pageOfDocuments("blog", "ru", "guides"),
-    ...pageOfDocuments("partners", "en", "proxies"),
-    { section: "blog", language: "en", slug: "original", categories: ["news"], translations },
-    { section: "blog", language: "ru", slug: "perevod", categories: ["news"], translations },
-    { section: "blog", language: "en", slug: "untranslated", categories: ["news", "guides"], translations: null },
-    // The same slug on another language does not establish a translation relationship.
-    { section: "blog", language: "ru", slug: "untranslated", categories: ["guides"], translations: null },
-    {
-      section: "partners",
-      language: "en",
-      slug: "partner",
-      categories: ["proxies"],
-      translations: [{ language: "ru", slug: "partner-ru" }],
-    },
-    {
-      section: "partners",
-      language: "ru",
-      slug: "partner-ru",
-      categories: ["proxies"],
-      translations: [{ language: "en", slug: "partner" }],
-    },
-    {
-      section: "partners",
-      language: "en",
-      slug: "untranslated-partner",
-      categories: ["proxies", "en-only-partners"],
-      translations: null,
-    },
+    { _type: "article", _id: "a", language: "en", slug: "original", categories: ["news"] },
+    { _type: "article", _id: "b", language: "ru", slug: "perevod", categories: ["news", "ru-only"] },
+    { _type: "article", _id: "c", language: "en", slug: "untranslated", categories: ["news"] },
+    { _type: "article", _id: "d", language: "ru", slug: "untranslated", categories: null },
+    { _type: "partner", _id: "e", language: "en", slug: "partner", categories: ["proxies"] },
+    { _type: "partner", _id: "f", language: "ru", slug: "partner-ru", categories: ["proxies"] },
+    { _type: "partner", _id: "g", language: "en", slug: "untranslated-partner", categories: ["en-only"] },
+    { _type: "partner", _id: "h", language: "de", slug: "partner", categories: ["news"] },
+    { _type: "article", _id: "i", language: "xx", slug: "unsupported", categories: ["news"] },
   ],
-  categories: [
-    { _id: "news", section: "blog", slug: "news" },
-    { _id: "guides", section: "blog", slug: "guides" },
-    { _id: "proxies", section: "partners", slug: "proxies" },
-    { _id: "empty", section: "blog", slug: "empty" },
-    { _id: "en-only-partners", section: "partners", slug: "en-only" },
-    { _id: "empty-partners", section: "partners", slug: "empty" },
-  ],
+  groups: [{ ids: ["a", "b", "i", null] }, { ids: ["e", "f", "h"] }],
 };
 
 const navigation = buildLanguageNavigation(content, "en");
+
+test("the map contains only local content paths and stores overrides only for different slugs", () => {
+  assert.deepEqual(navigation, {
+    "/blog/original": ["en", ["ru", "/blog/perevod"]],
+    "/blog/untranslated": ["en"],
+    "/blog/category/news": ["en", "ru"],
+    "/partners/partner": ["en", ["ru", "/partners/partner-ru"], "de"],
+    "/partners/untranslated-partner": ["en"],
+    "/partners/category/proxies": ["en", "ru"],
+    "/partners/category/en-only": ["en"],
+  });
+});
 
 test("static pages keep their corresponding path for every configured locale", () => {
   const links = getLocaleHrefs("/faq", navigation);
@@ -77,10 +47,12 @@ test("articles and partners use actual translation slugs in both directions", ()
   assert.deepEqual(getLocaleHrefs("/partners/partner", navigation), {
     en: "/partners/partner",
     ru: "/partners/partner-ru",
+    de: "/partners/partner",
   });
   assert.deepEqual(getLocaleHrefs("/partners/partner-ru", russianNavigation), {
     ru: "/partners/partner-ru",
     en: "/partners/partner",
+    de: "/partners/partner",
   });
 });
 
@@ -91,32 +63,20 @@ test("untranslated documents never infer equivalents from matching slugs", () =>
   });
 });
 
-test("categories require published localized content; pagination requires that page to exist", () => {
-  assert.deepEqual(getLocaleHrefs("/blog/category/news", navigation), {
-    en: "/blog/category/news",
-    ru: "/blog/category/news",
+test("switching languages opens the first page of the same catalogue or category", () => {
+  for (const base of ["/blog", "/partners"]) {
+    assert.deepEqual(Object.keys(getLocaleHrefs(`${base}/page/2`, navigation)), routing.locales);
+    assert.ok(Object.values(getLocaleHrefs(`${base}/page/2`, navigation)).every((href) => href === base));
+    assert.deepEqual(getLocaleHrefs(`${base}/category/empty/page/2`, navigation), {});
+  }
+  for (const base of ["/blog/category/news", "/partners/category/proxies"]) {
+    assert.deepEqual(getLocaleHrefs(`${base}/page/11`, navigation), { en: base, ru: base });
+  }
+  assert.deepEqual(getLocaleHrefs("/partners/category/en-only/page/2", navigation), {
+    en: "/partners/category/en-only",
   });
-  assert.deepEqual(getLocaleHrefs("/blog/category/news/page/2", navigation), { en: "/blog/category/news/page/2" });
-  assert.deepEqual(getLocaleHrefs("/blog/category/empty", navigation), {});
-  assert.deepEqual(getLocaleHrefs("/partners/category/proxies", navigation), {
-    en: "/partners/category/proxies",
-    ru: "/partners/category/proxies",
-  });
-  assert.deepEqual(navigation["/partners/category/proxies/page/2"], { en: "/partners/category/proxies/page/2" });
-  assert.deepEqual(getLocaleHrefs("/partners/category/proxies/page/3", navigation), {});
-  assert.deepEqual(getLocaleHrefs("/partners/category/en-only", navigation), { en: "/partners/category/en-only" });
-  assert.deepEqual(getLocaleHrefs("/partners/category/empty", navigation), {});
-  const russianNavigation = buildLanguageNavigation(content, "ru");
-  assert.deepEqual(getLocaleHrefs("/partners/category/proxies/page/2", russianNavigation), {});
-  assert.deepEqual(getLocaleHrefs("/partners/category/en-only", russianNavigation), {});
-});
-
-test("empty root listings are valid but nonexistent pagination pages have no link", () => {
-  assert.deepEqual(Object.keys(getLocaleHrefs("/blog", navigation)), routing.locales);
-  assert.deepEqual(getLocaleHrefs("/blog/page/2", navigation), { en: "/blog/page/2", ru: "/blog/page/2" });
-  assert.deepEqual(getLocaleHrefs("/blog/page/3", navigation), {});
-  assert.deepEqual(getLocaleHrefs("/partners/page/2", navigation), { en: "/partners/page/2" });
-  assert.deepEqual(Object.keys(getLocaleHrefs("/partners", navigation)), routing.locales);
+  assert.deepEqual(getLocaleHrefs("/blog/category/ru-only", navigation), {});
+  assert.equal(getLocaleHrefs("/docs/page/2", navigation).ru, "/docs/page/2");
 });
 
 test("existing English-only restrictions remain in effect", () => {
@@ -159,13 +119,12 @@ for (const [documentType, categoryType, section] of [
       },
     ];
     const result = await (await evaluate(parse(LANGUAGE_NAVIGATION_QUERY), { dataset })).get();
-    assert.deepEqual(result.documents.find(({ language }) => language === "en").translations, translations);
     const map = buildLanguageNavigation(result, "en");
-    assert.deepEqual(map[`/${section}/original`], {
+    assert.deepEqual(getLocaleHrefs(`/${section}/original`, map), {
       en: `/${section}/original`,
       ru: `/${section}/perevod`,
     });
-    assert.deepEqual(map[`/${section}/category/news`], {
+    assert.deepEqual(getLocaleHrefs(`/${section}/category/news`, map), {
       en: `/${section}/category/news`,
       ru: `/${section}/category/news`,
     });

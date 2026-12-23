@@ -136,8 +136,13 @@ version-history and publications rules still cover any query parameters on
 those listings. Metadata helpers continue to produce clean canonical URLs
 without reading page `searchParams`.
 
-Blog and partner pagination metadata uses the language navigation map to include
-only locales where that page exists. Partner hubs, categories and pagination
+The header and metadata share one published Sanity query tagged `language-navigation`.
+The header receives only the current locale's article, partner and category paths.
+Each entry lists language codes and stores a path only when a translation has a different slug.
+Switching language on a paginated listing opens the first page of the same catalogue or category.
+
+Pagination metadata uses the same documents to count matching pages on the server.
+Only locales with the same page number receive hreflang links. Partner hubs, categories and pagination
 pass `pageLocales: ["en", "ru"]` to the metadata helpers, which advertise only
 available alternatives; an English alternative adds
 `x-default`. This does not restrict the user-facing language switcher.

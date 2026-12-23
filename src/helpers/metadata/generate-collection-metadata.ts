@@ -1,6 +1,7 @@
 import { routing } from "@/i18n/routing";
 import { NO_INDEX_FOLLOW_ROBOTS, SITE_NAME } from "@/lib/constants";
 import { generateUrl } from "@/lib/utils";
+import { getLocaleHrefs } from "@/sanity/helpers";
 import { getLanguageNavigation } from "@/sanity/language-navigation";
 import type { Metadata } from "next";
 import { GenerateMetadataProps } from "./generate-page-metadata";
@@ -19,9 +20,8 @@ export async function generateCollectionPageMetadata({
   noIndex,
   type = "website",
 }: Props): Promise<Metadata> {
-  const navigation = await getLanguageNavigation(locale);
+  const translatedPaths = getLocaleHrefs(pathname, await getLanguageNavigation(locale));
   const currentUrl = generateUrl(locale, pathname);
-  const translatedPaths = navigation[pathname] ?? {};
 
   const languages: Record<string, string> = {
     [locale]: currentUrl,

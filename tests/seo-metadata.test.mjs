@@ -99,26 +99,23 @@ test("partner hubs and categories advertise only the available EN/RU alternates"
   }
 });
 
-const createDocuments = (section, counts, pageSize, category) =>
+const createDocuments = (type, counts, pageSize, category) =>
   Object.entries(counts).flatMap(([language, pages]) =>
     Array.from({ length: pages * pageSize }, (_, index) => ({
-      section,
+      _id: `${type}-${language}-${index}`,
+      _type: type,
       language,
-      slug: `${section}-${language}-${index}`,
+      slug: `${type}-${language}-${index}`,
       categories: [category],
-      translations: null,
     })),
   );
 
 const content = {
   documents: [
-    ...createDocuments("blog", { en: 3, ru: 2, uk: 2, zh: 1 }, ARTICLES_PER_PAGE, "news"),
-    ...createDocuments("partners", { en: 3, ru: 1, de: 2 }, PARTNERS_PER_PAGE, "proxies"),
+    ...createDocuments("article", { en: 3, ru: 2, uk: 2, zh: 1 }, ARTICLES_PER_PAGE, "news"),
+    ...createDocuments("partner", { en: 3, ru: 1, de: 2 }, PARTNERS_PER_PAGE, "proxies"),
   ],
-  categories: [
-    { _id: "news", section: "blog", slug: "news" },
-    { _id: "proxies", section: "partners", slug: "proxies" },
-  ],
+  groups: [],
 };
 
 test("blog pagination links only to existing localized pages with ISO language keys", async (t) => {
@@ -162,7 +159,7 @@ test("partner pagination excludes missing RU pages and non-indexable locale alte
 test("pagination without an English equivalent does not invent an x-default URL", async (t) => {
   t.mock.method(client, "fetch", async () => ({
     ...content,
-    documents: createDocuments("blog", { ru: 2 }, ARTICLES_PER_PAGE, "news"),
+    documents: createDocuments("article", { ru: 2 }, ARTICLES_PER_PAGE, "news"),
   }));
   const metadata = await generatePaginationPageMetadata({ locale: "ru", pathname: "/blog", page: 2 });
   assert.deepEqual(metadata.alternates.languages, { ru: "https://ls.app/ru/blog/page/2" });

@@ -3,6 +3,7 @@ import { BlogListing } from "@/app/[locale]/blog/listing";
 import { generatePageMetadata } from "@/helpers/metadata/generate-page-metadata";
 
 import { routing } from "@/i18n/routing";
+import { getLocaleHrefs } from "@/sanity/helpers";
 import { getLanguageNavigation } from "@/sanity/language-navigation";
 import type { LocaleSlugPageProps, LocaleSlugParams } from "@/types/common";
 import { Metadata } from "next";
@@ -29,8 +30,8 @@ export async function generateMetadata({ params }: LocaleSlugPageProps): Promise
   }
 
   const pathname = `/blog/category/${category.slug}`;
-  const navigation = await getLanguageNavigation(locale);
-  const pageLocales = routing.locales.filter((language) => navigation[pathname]?.[language]);
+  const translatedPaths = getLocaleHrefs(pathname, await getLanguageNavigation(locale));
+  const pageLocales = routing.locales.filter((language) => translatedPaths[language]);
 
   return generatePageMetadata({
     locale,

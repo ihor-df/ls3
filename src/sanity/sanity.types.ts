@@ -1228,42 +1228,27 @@ export type VERSION_HISTORY_QUERY_RESULT = {
 
 // Source: language-navigation.ts
 // Variable: LANGUAGE_NAVIGATION_QUERY
-// Query: {  "documents": *[_type in ["article", "partner"] && defined(slug.current)]{    "section": select(_type == "article" => "blog", "partners"),    language,    "slug": slug.current,    "categories": categories[]._ref,    "translations": (*[_type == "translation.metadata" && references(^._id)][0]      .translations[].value->{language, "slug": slug.current})[defined(language) && defined(slug)]  },  "categories": *[_type in ["articleCategory", "partnerCategory"] && defined(slug.current)]{    _id,    "section": select(_type == "articleCategory" => "blog", "partners"),    "slug": slug.current  }}
+// Query: {  "documents": *[_type in ["article", "partner"] && defined(language) && defined(slug.current)]{    _id, _type, language,    "slug": slug.current,    "categories": categories[]->slug.current  },  "groups": *[_type == "translation.metadata"]{    "ids": translations[].value._ref  }}
 export type LANGUAGE_NAVIGATION_QUERY_RESULT = {
   documents: Array<
     | {
-        section: "blog";
+        _id: string;
+        _type: "article";
         language: string | null;
         slug: string;
         categories: Array<string>;
-        translations: Array<{
-          language: string;
-          slug: string;
-        }> | null;
       }
     | {
-        section: "partners";
+        _id: string;
+        _type: "partner";
         language: string | null;
         slug: string;
         categories: Array<string> | null;
-        translations: Array<{
-          language: string;
-          slug: string;
-        }> | null;
       }
   >;
-  categories: Array<
-    | {
-        _id: string;
-        section: "blog";
-        slug: string;
-      }
-    | {
-        _id: string;
-        section: "partners";
-        slug: string;
-      }
-  >;
+  groups: Array<{
+    ids: Array<string | null> | null;
+  }>;
 };
 
 // Query TypeMap
@@ -1287,6 +1272,6 @@ declare module "@sanity/client" {
     '\n  *[_type == "publication" && language == $locale && defined(slug.current)]\n    | order(publishedAt desc, _id asc)[0...12]{\n      \n  _id,\n  title,\n  slug,\n  publishedAt,\n  url,\n  cover {\n   asset->{_id, url},\n   alt,\n   hotspot,\n   crop\n  },\n\n    }\n': PUBLICATIONS_QUERY_RESULT;
     '\n  *[_type == "publication" && defined(slug.current)]{\n    "slug": slug.current,\n    language\n  }': PUBLICATION_SLUGS_QUERY_RESULT;
     '\n  {\n    "page": *[\n      _type == "page" &&\n      language == $locale &&\n      pageKey == "version-history"\n    ][0] {\n      mainTitle,\n      seo {\n        title,\n        description,\n        ogImage,\n        noIndex\n      }\n    },\n    "versions": *[\n      _type == "version" &&\n      language == $locale &&\n      defined(releaseDate)\n    ] | order(releaseDate desc, _id asc) {\n      _id,\n      version,\n      releaseType,\n      releaseDate,\n      body,\n      "searchText": coalesce(pt::text(body), ""),\n      cover {\n        asset->{_id, url},\n        alt,\n        hotspot,\n        crop\n      }\n    }\n  }\n': VERSION_HISTORY_QUERY_RESULT;
-    '{\n  "documents": *[_type in ["article", "partner"] && defined(slug.current)]{\n    "section": select(_type == "article" => "blog", "partners"),\n    language,\n    "slug": slug.current,\n    "categories": categories[]._ref,\n    "translations": (*[_type == "translation.metadata" && references(^._id)][0]\n      .translations[].value->{language, "slug": slug.current})[defined(language) && defined(slug)]\n  },\n  "categories": *[_type in ["articleCategory", "partnerCategory"] && defined(slug.current)]{\n    _id,\n    "section": select(_type == "articleCategory" => "blog", "partners"),\n    "slug": slug.current\n  }\n}': LANGUAGE_NAVIGATION_QUERY_RESULT;
+    '{\n  "documents": *[_type in ["article", "partner"] && defined(language) && defined(slug.current)]{\n    _id, _type, language,\n    "slug": slug.current,\n    "categories": categories[]->slug.current\n  },\n  "groups": *[_type == "translation.metadata"]{\n    "ids": translations[].value._ref\n  }\n}': LANGUAGE_NAVIGATION_QUERY_RESULT;
   }
 }
